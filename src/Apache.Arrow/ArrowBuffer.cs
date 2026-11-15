@@ -126,9 +126,13 @@ namespace Apache.Arrow
 
         public ArrowBuffer Clone(MemoryAllocator allocator = default)
         {
-            return Span.Length == 0 ? Empty : new Builder<byte>(Span.Length)
-                .Append(Span)
-                .Build(allocator);
+            if (Span.Length == 0)
+            {
+                return Empty;
+            }
+
+            using Builder<byte> builder = new Builder<byte>(Span.Length, allocator);
+            return builder.Append(Span).Build(allocator);
         }
 
         public bool Equals(ArrowBuffer other)
