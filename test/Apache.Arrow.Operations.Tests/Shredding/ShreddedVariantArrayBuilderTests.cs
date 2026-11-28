@@ -15,9 +15,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Data.SqlTypes;
 using Apache.Arrow;
 using Apache.Arrow.Operations.Shredding;
 using Apache.Arrow.Scalars.Variant;
+using Apache.Arrow.Types;
 using Xunit;
 
 namespace Apache.Arrow.Operations.Tests.Shredding
@@ -132,6 +134,32 @@ namespace Apache.Arrow.Operations.Tests.Shredding
                 VariantValue.FromDecimal4(-99.99m),
             };
             AssertRoundTrip(values, ShredSchema.Primitive(ShredType.Decimal4));
+        }
+
+        // Regression test for the Decimal16 InvalidCastException reported in issue 498.
+        // Decimal16 typed values reach the builder as SqlDecimal. Precision 38 is the
+        // decimal16 maximum in the Parquet Variant spec; the column scale is the
+        // maximum scale among the rows (here 3). The 38-digit value must keep its
+        // exact digits. Expected values come from the Expected section of issue 498.
+        [Fact]
+        public void Primitive_Decimal16()
+        {
+            var values = new List<VariantValue>
+            {
+                VariantValue.FromDecimal16(SqlDecimal.Parse("12345678901234567890123456789012345.678")),
+                VariantValue.FromDecimal16(SqlDecimal.Parse("1.50")),
+                VariantValue.FromDecimal16(SqlDecimal.Parse("-99.99")),
+            };
+            VariantArray array = ShredAndBuild(values, ShredSchema.Primitive(ShredType.Decimal16));
+
+            Decimal128Array typed = Assert.IsType<Decimal128Array>(array.TypedValueArray);
+            Assert.Equal(38, typed.Precision);
+            Assert.Equal(3, typed.Scale);
+            Assert.Equal(SqlDecimal.Parse("12345678901234567890123456789012345.678"), typed.GetSqlDecimal(0));
+            Assert.Equal(SqlDecimal.Parse("1.500"), typed.GetSqlDecimal(1));
+            Assert.Equal(SqlDecimal.Parse("-99.990"), typed.GetSqlDecimal(2));
+
+            AssertRoundTrip(values, ShredSchema.Primitive(ShredType.Decimal16));
         }
 
         [Fact]

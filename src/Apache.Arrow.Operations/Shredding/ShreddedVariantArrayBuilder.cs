@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Data.SqlTypes;
 using Apache.Arrow;
 using Apache.Arrow.Arrays;
 using Apache.Arrow.Memory;
@@ -463,12 +464,19 @@ namespace Apache.Arrow.Operations.Shredding
                     int s = (decimal.GetBits(d)[3] >> 16) & 0x7F;
                     if (s > scale) scale = s;
                 }
+                else if (v is SqlDecimal sd && sd.Scale > scale)
+                {
+                    // Decimal16 typed values are SqlDecimal (see VariantShredder.ExtractTypedValue).
+                    scale = sd.Scale;
+                }
             }
 
             Decimal128Array.Builder b = new Decimal128Array.Builder(new Decimal128Type(precision, scale));
             foreach (object v in typedValues)
             {
-                if (v == null) b.AppendNull(); else b.Append((decimal)v);
+                if (v == null) b.AppendNull();
+                else if (v is SqlDecimal sd) b.Append(sd);
+                else b.Append((decimal)v);
             }
             return b.Build(allocator);
         }
