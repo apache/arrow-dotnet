@@ -1489,6 +1489,131 @@ namespace Apache.Arrow.Tests
             Assert.Contains("list size", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
 
+        private static StructArray BuildStructArray(IEnumerable<(string Name, bool Nullable)> fields, int value)
+        {
+            var fieldList = fields.Select(f => new Field(f.Name, Int32Type.Default, f.Nullable)).ToList();
+            var children = fieldList.Select(_ => (IArrowArray)new Int32Array.Builder().Append(value).Build()).ToArray();
+            return new StructArray(new StructType(fieldList), 1, children, ArrowBuffer.Empty, 0);
+        }
+
+        private static MapArray BuildMapArray(bool valueNullable, int value)
+        {
+            var type = new MapType(StringType.Default, Int32Type.Default, valueNullable);
+            var builder = new MapArray.Builder(type);
+            var keyBuilder = (StringArray.Builder)builder.KeyBuilder;
+            var valueBuilder = (Int32Array.Builder)builder.ValueBuilder;
+            builder.Append();
+            keyBuilder.Append("k");
+            valueBuilder.Append(value);
+            return builder.Build();
+        }
+
+        public static IEnumerable<object[]> MismatchedStructFields()
+        {
+            yield return new object[] { new[] { ("a", true) }, new[] { ("b", true) }, "field 0: a vs b" };
+            yield return new object[] { new[] { ("a", true), ("b", true) }, new[] { ("b", true), ("a", true) }, "field 0: a vs b" };
+            yield return new object[] { new[] { ("a", false) }, new[] { ("a", true) }, "field 0: non-nullable vs nullable" };
+            yield return new object[] { new[] { ("a", true) }, new[] { ("a", false) }, "field 0: nullable vs non-nullable" };
+            yield return new object[] { new[] { ("a", true) }, new[] { ("a", true), ("b", true) }, "field counts: 1 vs 2" };
+            yield return new object[] { new[] { ("a", true), ("b", true) }, new[] { ("a", true) }, "field counts: 2 vs 1" };
+        }
+
+        // Regression test for issue 500. Expected: Concatenate throws when struct fields
+        // differ in the ways described in the issue, instead of joining children by position
+        // under the first input's type.
+        [Theory]
+        [MemberData(nameof(MismatchedStructFields))]
+        public void TestStructFieldMismatchThrows((string, bool)[] first, (string, bool)[] second, string message)
+        {
+            var a = BuildStructArray(first, 1);
+            var b = BuildStructArray(second, 2);
+
+            var ex = Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new IArrowArray[] { a, b }));
+            Assert.Contains(message, ex.Message);
+        }
+
+        // Regression test for issue 500. Expected: a later mismatched input is rejected
+        // even when the first two structs match, so every subsequent input is checked.
+        [Fact]
+        public void TestStructFieldMismatchThrowsOnThirdInput()
+        {
+            var a = BuildStructArray(new[] { ("a", true) }, 1);
+            var b = BuildStructArray(new[] { ("a", true) }, 2);
+            var c = BuildStructArray(new[] { ("b", true) }, 3);
+
+            var ex = Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new IArrowArray[] { a, b, c }));
+            Assert.Contains("field 0: a vs b", ex.Message);
+        }
+
+        // Regression test for issue 500. Expected: a field-name mismatch is also
+        // rejected when the struct is nested in a list.
+        [Fact]
+        public void TestNestedStructFieldMismatchThrows()
+        {
+            ListArray BuildList(string fieldName)
+            {
+                var structArray = BuildStructArray(new[] { (fieldName, true) }, 1);
+                return new ListArray(
+                    new ListType(new Field("item", structArray.Data.DataType, true)),
+                    1,
+                    new ArrowBuffer.Builder<int>().Append(0).Append(1).Build(),
+                    structArray,
+                    ArrowBuffer.Empty,
+                    0);
+            }
+
+            var ex = Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new IArrowArray[] { BuildList("a"), BuildList("b") }));
+            Assert.Contains("field 0: a vs b", ex.Message);
+        }
+
+        // Maps that differ only in value-field nullability must still concatenate.
+        // This is the previous concatenator behavior; the issue 500 struct check
+        // does not apply to a map's entries struct.
+        [Fact]
+        public void TestMapValueNullabilityMismatchStillConcatenates()
+        {
+            MapArray a = BuildMapArray(valueNullable: true, value: 1);
+            MapArray b = BuildMapArray(valueNullable: false, value: 2);
+
+            var result = (MapArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[] { a, b });
+            Assert.Equal(2, result.Length);
+            Int32Array values = Assert.IsType<Int32Array>(result.Values);
+            Assert.Equal(1, values.GetValue(0));
+            Assert.Equal(2, values.GetValue(1));
+        }
+
+        // Regression test for issue 500. Expected: a map's entries struct skips
+        // field name and nullability checks, but a mismatch in the value struct
+        // is still rejected, same as a standalone struct.
+        [Fact]
+        public void TestMapValueStructFieldMismatchThrows()
+        {
+            MapArray Build(string fieldName, int value)
+            {
+                var structType = new StructType(new[] { new Field(fieldName, Int32Type.Default, true) });
+                var valueStruct = new StructArray(
+                    structType, 1,
+                    new IArrowArray[] { new Int32Array.Builder().Append(value).Build() },
+                    ArrowBuffer.Empty, 0);
+                var keys = new StringArray.Builder().Append("k").Build();
+                var entries = new StructArray(
+                    new MapType(StringType.Default, structType).KeyValueType,
+                    1, new IArrowArray[] { keys, valueStruct }, ArrowBuffer.Empty, 0);
+                return new MapArray(
+                    new MapType(StringType.Default, structType),
+                    1,
+                    new ArrowBuffer.Builder<int>().Append(0).Append(1).Build(),
+                    entries, ArrowBuffer.Empty, 0);
+            }
+
+            var ex = Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new IArrowArray[] { Build("a", 1), Build("b", 2) }));
+            Assert.Contains("field 0: a vs b", ex.Message);
+        }
+
         [Fact]
         public void TestNullArrays()
         {

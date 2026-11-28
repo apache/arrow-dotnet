@@ -27,6 +27,12 @@ namespace Apache.Arrow
     {
         public static ArrayData Concatenate(IReadOnlyList<ArrayData> arrayDataList, MemoryAllocator allocator = default)
         {
+            return Concatenate(arrayDataList, allocator, compareStructFieldNamesAndNullability: true);
+        }
+
+        private static ArrayData Concatenate(
+            IReadOnlyList<ArrayData> arrayDataList, MemoryAllocator allocator, bool compareStructFieldNamesAndNullability)
+        {
             if (arrayDataList == null || arrayDataList.Count == 0)
             {
                 return null;
@@ -44,7 +50,8 @@ namespace Apache.Arrow
                 return ConcatenateExtension(extensionType, arrayDataList, allocator);
             }
 
-            var arrowArrayConcatenationVisitor = new ArrayDataConcatenationVisitor(arrayDataList, allocator);
+            var arrowArrayConcatenationVisitor = new ArrayDataConcatenationVisitor(
+                arrayDataList, allocator, compareStructFieldNamesAndNullability);
 
             type.Accept(arrowArrayConcatenationVisitor);
 
@@ -97,11 +104,15 @@ namespace Apache.Arrow
             private readonly int _totalLength;
             private readonly int _totalNullCount;
             private readonly MemoryAllocator _allocator;
+            private readonly bool _compareStructFieldNamesAndNullability;
 
-            public ArrayDataConcatenationVisitor(IReadOnlyList<ArrayData> arrayDataList, MemoryAllocator allocator = default)
+            public ArrayDataConcatenationVisitor(
+                IReadOnlyList<ArrayData> arrayDataList, MemoryAllocator allocator = default,
+                bool compareStructFieldNamesAndNullability = true)
             {
                 _arrayDataList = arrayDataList;
                 _allocator = allocator;
+                _compareStructFieldNamesAndNullability = compareStructFieldNamesAndNullability;
 
                 foreach (ArrayData arrayData in _arrayDataList)
                 {
@@ -549,6 +560,7 @@ namespace Apache.Arrow
             public void Visit(StructType type)
             {
                 CheckData(type, 1);
+                CheckStructCompatibility(type, _compareStructFieldNamesAndNullability);
                 ArrowBuffer validityBuffer = ConcatenateValidityBuffer();
                 List<ArrayData> children = new List<ArrayData>(type.Fields.Count);
 
@@ -955,6 +967,40 @@ namespace Apache.Arrow
                 }
             }
 
+            private void CheckStructCompatibility(StructType firstType, bool compareNamesAndNullability)
+            {
+                for (int i = 1; i < _arrayDataList.Count; i++)
+                {
+                    var otherType = (StructType)_arrayDataList[i].DataType;
+                    if (otherType.Fields.Count != firstType.Fields.Count)
+                    {
+                        throw new ArgumentException(
+                            $"Cannot concatenate Struct arrays with different field counts: {firstType.Fields.Count} vs {otherType.Fields.Count}");
+                    }
+
+                    if (!compareNamesAndNullability)
+                    {
+                        continue;
+                    }
+
+                    for (int f = 0; f < firstType.Fields.Count; f++)
+                    {
+                        Field firstField = firstType.Fields[f];
+                        Field otherField = otherType.Fields[f];
+                        if (otherField.Name != firstField.Name)
+                        {
+                            throw new ArgumentException(
+                                $"Cannot concatenate Struct arrays with different field names: field {f}: {firstField.Name} vs {otherField.Name}");
+                        }
+                        if (otherField.IsNullable != firstField.IsNullable)
+                        {
+                            throw new ArgumentException(
+                                $"Cannot concatenate Struct arrays with different field nullability: field {f}: {(firstField.IsNullable ? "nullable" : "non-nullable")} vs {(otherField.IsNullable ? "nullable" : "non-nullable")}");
+                        }
+                    }
+                }
+            }
+
             private void ConcatenateVariableBinaryArrayData(IArrowType type)
             {
                 CheckData(type, 3);
@@ -1018,7 +1064,7 @@ namespace Apache.Arrow
                     children.Add(child);
                 }
 
-                ArrayData combinedChild = ConcatenateChildrenOrEmpty(children);
+                ArrayData combinedChild = ConcatenateChildrenOrEmpty(children, compareStructFieldNamesAndNullability: !(type is MapType));
 
                 Result = new ArrayData(type, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer }, new[] { combinedChild });
             }
@@ -1064,11 +1110,12 @@ namespace Apache.Arrow
                 Result = new ArrayData(type, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer }, new[] { combinedChild });
             }
 
-            private ArrayData ConcatenateChildrenOrEmpty(List<ArrayData> children)
+            private ArrayData ConcatenateChildrenOrEmpty(
+                List<ArrayData> children, bool compareStructFieldNamesAndNullability = true)
             {
                 if (children.Count > 0)
                 {
-                    return Concatenate(children, _allocator);
+                    return Concatenate(children, _allocator, compareStructFieldNamesAndNullability);
                 }
 
                 foreach (ArrayData arrayData in _arrayDataList)
