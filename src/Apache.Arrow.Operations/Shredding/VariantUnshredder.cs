@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Data.SqlTypes;
 using Apache.Arrow.Scalars.Variant;
 
 namespace Apache.Arrow.Operations.Shredding
@@ -162,7 +163,9 @@ namespace Apache.Arrow.Operations.Shredding
                 case ShredType.Double: return VariantValue.FromDouble((double)typedValue);
                 case ShredType.Decimal4: return VariantValue.FromDecimal4((decimal)typedValue);
                 case ShredType.Decimal8: return VariantValue.FromDecimal8((decimal)typedValue);
-                case ShredType.Decimal16: return VariantValue.FromDecimal16((decimal)typedValue);
+                case ShredType.Decimal16:
+                    return VariantValue.FromDecimal16(
+                        typedValue is SqlDecimal sqlDecimal ? sqlDecimal : new SqlDecimal((decimal)typedValue));
                 case ShredType.Date: return VariantValue.FromDate((int)typedValue);
                 case ShredType.Timestamp: return VariantValue.FromTimestamp((long)typedValue);
                 case ShredType.TimestampNtz: return VariantValue.FromTimestampNtz((long)typedValue);

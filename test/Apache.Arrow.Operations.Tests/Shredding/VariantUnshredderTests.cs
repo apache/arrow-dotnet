@@ -15,6 +15,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Data.SqlTypes;
 using Apache.Arrow.Operations.Shredding;
 using Apache.Arrow.Scalars.Variant;
 using Xunit;
@@ -90,6 +91,28 @@ namespace Apache.Arrow.Operations.Tests.Shredding
 
             Assert.True(result.HasValue);
             Assert.Equal(VariantValue.FromDouble(Math.PI), result.Value);
+        }
+
+        // Regression test for the Decimal16 InvalidCastException reported in issue 498.
+        // CreateVariantFromTyped received a SqlDecimal (the same typed form as the
+        // shredder) and used to cast it to System.Decimal. Expected: the value is
+        // rebuilt as Decimal16 and keeps exact digits, including values outside
+        // System.Decimal's range, per the Expected section of issue 498.
+        [Fact]
+        public void Reconstruct_Decimal16()
+        {
+            ShredSchema schema = ShredSchema.Primitive(ShredType.Decimal16);
+            SqlDecimal value = SqlDecimal.Parse("12345678901234567890123456789012345.678");
+            ShredResult shredded = new ShredResult(null, value);
+
+            VariantValue? result = VariantUnshredder.Reconstruct(shredded, schema, EmptyMetadata);
+
+            Assert.True(result.HasValue);
+            Assert.Equal(VariantValue.FromDecimal16(value), result.Value);
+
+            VariantValue? fromDecimal = VariantUnshredder.Reconstruct(new ShredResult(null, 1.5m), schema, EmptyMetadata);
+            Assert.True(fromDecimal.HasValue);
+            Assert.Equal(VariantValue.FromDecimal16(new SqlDecimal(1.5m)), fromDecimal.Value);
         }
 
         [Fact]
