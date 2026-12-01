@@ -14,6 +14,7 @@
 // limitations under the License.
 
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
 using Apache.Arrow.Arrays;
@@ -1489,24 +1490,161 @@ namespace Apache.Arrow.Tests
             Assert.Contains("list size", ex.Message, StringComparison.OrdinalIgnoreCase);
         }
 
-        private static StructArray BuildStructArray(IEnumerable<(string Name, bool Nullable)> fields, int value)
+        private static StructArray BuildStructArray(IEnumerable<(string Name, bool Nullable)> fields, int value, int length = 1)
         {
             var fieldList = fields.Select(f => new Field(f.Name, Int32Type.Default, f.Nullable)).ToList();
-            var children = fieldList.Select(_ => (IArrowArray)new Int32Array.Builder().Append(value).Build()).ToArray();
-            return new StructArray(new StructType(fieldList), 1, children, ArrowBuffer.Empty, 0);
+            var children = fieldList.Select(_ =>
+            {
+                var builder = new Int32Array.Builder();
+                for (int i = 0; i < length; i++)
+                {
+                    builder.Append(value);
+                }
+                return (IArrowArray)builder.Build();
+            }).ToArray();
+            return new StructArray(new StructType(fieldList), length, children, ArrowBuffer.Empty, 0);
         }
 
-        private static MapArray BuildMapArray(bool valueNullable, int value)
+        private static Decimal128Array BuildDecimal128Array(int precision, int scale, int length, decimal value = 1m)
         {
-            var type = new MapType(StringType.Default, Int32Type.Default, valueNullable);
-            var builder = new MapArray.Builder(type);
-            var keyBuilder = (StringArray.Builder)builder.KeyBuilder;
-            var valueBuilder = (Int32Array.Builder)builder.ValueBuilder;
-            builder.Append();
-            keyBuilder.Append("k");
-            valueBuilder.Append(value);
+            var builder = new Decimal128Array.Builder(new Decimal128Type(precision, scale));
+            for (int i = 0; i < length; i++)
+            {
+                builder.Append(value);
+            }
             return builder.Build();
         }
+
+        private static IArrowArray WrapNested(string kind, IArrowArray child, int parentLength, string fieldName = "item", bool nullable = true)
+        {
+            var field = new Field(fieldName, child.Data.DataType, nullable);
+            switch (kind)
+            {
+                case "list":
+                    return new ListArray(
+                        new ListType(field), parentLength,
+                        parentLength == 0
+                            ? new ArrowBuffer.Builder<int>().Append(0).Build()
+                            : new ArrowBuffer.Builder<int>().Append(0).Append(child.Length).Build(),
+                        child, ArrowBuffer.Empty, 0);
+                case "large_list":
+                    return new LargeListArray(
+                        new LargeListType(field), parentLength,
+                        parentLength == 0
+                            ? new ArrowBuffer.Builder<long>().Append(0).Build()
+                            : new ArrowBuffer.Builder<long>().Append(0).Append(child.Length).Build(),
+                        child, ArrowBuffer.Empty, 0);
+                case "listview":
+                    return ArrowArrayFactory.BuildArray(new ArrayData(
+                        new ListViewType(field), parentLength, 0, 0,
+                        new[]
+                        {
+                            ArrowBuffer.Empty,
+                            parentLength == 0 ? ArrowBuffer.Empty : new ArrowBuffer.Builder<int>().Append(0).Build(),
+                            parentLength == 0 ? ArrowBuffer.Empty : new ArrowBuffer.Builder<int>().Append(child.Length).Build(),
+                        },
+                        new[] { child.Data }));
+                case "large_listview":
+                    return ArrowArrayFactory.BuildArray(new ArrayData(
+                        new LargeListViewType(field), parentLength, 0, 0,
+                        new[]
+                        {
+                            ArrowBuffer.Empty,
+                            parentLength == 0 ? ArrowBuffer.Empty : new ArrowBuffer.Builder<long>().Append(0).Build(),
+                            parentLength == 0 ? ArrowBuffer.Empty : new ArrowBuffer.Builder<long>().Append(child.Length).Build(),
+                        },
+                        new[] { child.Data }));
+                case "fixed_size_list":
+                    return new FixedSizeListArray(
+                        new FixedSizeListType(field, 1), parentLength, child, ArrowBuffer.Empty, 0);
+                case "struct":
+                    return new StructArray(
+                        new StructType(new[] { field }), parentLength, new[] { child }, ArrowBuffer.Empty, 0);
+                case "map":
+                    {
+                        var keyBuilder = new StringArray.Builder();
+                        for (int i = 0; i < child.Length; i++)
+                        {
+                            keyBuilder.Append($"k{i}");
+                        }
+                        var mapType = new MapType(
+                            new Field("key", StringType.Default, false),
+                            new Field("value", child.Data.DataType, nullable),
+                            keySorted: true);
+                        var entries = new StructArray(
+                            mapType.KeyValueType, child.Length,
+                            new IArrowArray[] { keyBuilder.Build(), child },
+                            ArrowBuffer.Empty, 0);
+                        return new MapArray(
+                            mapType, parentLength,
+                            parentLength == 0
+                                ? new ArrowBuffer.Builder<int>().Append(0).Build()
+                                : new ArrowBuffer.Builder<int>().Append(0).Append(child.Length).Build(),
+                            entries, ArrowBuffer.Empty, 0);
+                    }
+                case "sparse_union":
+                    return UnionArray.Create(new ArrayData(
+                        new UnionType(new[] { field }, new[] { 0 }, UnionMode.Sparse),
+                        parentLength, 0, 0,
+                        new[] { parentLength == 0 ? ArrowBuffer.Empty : new ArrowBuffer.Builder<byte>().Append(0).Build() },
+                        new[] { child.Data }));
+                case "dense_union":
+                    return UnionArray.Create(new ArrayData(
+                        new UnionType(new[] { field }, new[] { 0 }, UnionMode.Dense),
+                        parentLength, 0, 0,
+                        new[]
+                        {
+                            parentLength == 0 ? ArrowBuffer.Empty : new ArrowBuffer.Builder<byte>().Append(0).Build(),
+                            parentLength == 0 ? ArrowBuffer.Empty : new ArrowBuffer.Builder<int>().Append(0).Build(),
+                        },
+                        new[] { child.Data }));
+                case "ree":
+                    {
+                        var runEndsBuilder = new Int32Array.Builder();
+                        if (parentLength > 0)
+                        {
+                            runEndsBuilder.Append(parentLength);
+                        }
+                        var reeType = new RunEndEncodedType(
+                            new Field("run_ends", Int32Type.Default, false),
+                            new Field("values", child.Data.DataType, nullable));
+                        return new RunEndEncodedArray(new ArrayData(
+                            reeType, parentLength, 0, 0,
+                            System.Array.Empty<ArrowBuffer>(),
+                            new[] { runEndsBuilder.Build().Data, child.Data }));
+                    }
+                case "dictionary":
+                    {
+                        var indexBuilder = new Int32Array.Builder();
+                        for (int i = 0; i < parentLength; i++)
+                        {
+                            indexBuilder.Append(0);
+                        }
+                        return new DictionaryArray(
+                            new DictionaryType(Int32Type.Default, child.Data.DataType, ordered: false),
+                            indexBuilder.Build(), child);
+                    }
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+            }
+        }
+
+        private static IArrowType GetDeclaredChildType(IArrowType type) => type switch
+        {
+            MapType m => m.ValueField.DataType,
+            RunEndEncodedType r => r.ValuesDataType,
+            DictionaryType d => d.ValueType,
+            NestedType n => n.Fields[0].DataType,
+            _ => throw new ArgumentOutOfRangeException(nameof(type)),
+        };
+
+        private static IArrowType GetActualChildType(ArrayData data) => data.DataType switch
+        {
+            MapType => data.Children[0].Children[1].DataType,
+            RunEndEncodedType => data.Children[1].DataType,
+            DictionaryType => data.Dictionary.DataType,
+            _ => data.Children[0].DataType,
+        };
 
         public static IEnumerable<object[]> MismatchedStructFields()
         {
@@ -1547,71 +1685,566 @@ namespace Apache.Arrow.Tests
             Assert.Contains("field 0: a vs b", ex.Message);
         }
 
-        // Regression test for issue 500. Expected: a field-name mismatch is also
-        // rejected when the struct is nested in a list.
-        [Fact]
-        public void TestNestedStructFieldMismatchThrows()
+        public static IEnumerable<object[]> EmptyNestedMismatchCases()
         {
-            ListArray BuildList(string fieldName)
+            string[] kinds = { "list", "large_list", "listview", "large_listview", "fixed_size_list", "map", "ree", "dictionary" };
+            (int First, int Second)[] lengths = { (0, 1), (1, 0), (0, 0) };
+            foreach (string kind in kinds)
             {
-                var structArray = BuildStructArray(new[] { (fieldName, true) }, 1);
-                return new ListArray(
-                    new ListType(new Field("item", structArray.Data.DataType, true)),
-                    1,
-                    new ArrowBuffer.Builder<int>().Append(0).Append(1).Build(),
-                    structArray,
-                    ArrowBuffer.Empty,
-                    0);
+                foreach ((int first, int second) in lengths)
+                {
+                    yield return new object[] { kind, first, second };
+                }
             }
+        }
+
+        // Regression test for issue 500 and PR 516 review. Expected: empty nested inputs still
+        // pass their child types through recursive validation in either order (empty+non-empty,
+        // non-empty+empty, and all-empty), so mismatched child types throw.
+        [Theory]
+        [MemberData(nameof(EmptyNestedMismatchCases))]
+        public void TestEmptyNestedChildMismatchThrows(string kind, int firstLength, int secondLength)
+        {
+            var first = WrapNested(kind, BuildDecimal128Array(10, 2, firstLength), firstLength);
+            var second = WrapNested(kind, BuildDecimal128Array(10, 3, secondLength), secondLength);
 
             var ex = Assert.Throws<ArgumentException>(() =>
-                ArrowArrayConcatenator.Concatenate(new IArrowArray[] { BuildList("a"), BuildList("b") }));
+                ArrowArrayConcatenator.Concatenate(new[] { first, second }));
+            Assert.Contains("scale", ex.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Regression test for PR 516 review. Expected: Map key type widening updates both
+        // MapType.KeyField and the entries struct key field, and empty map inputs with
+        // mismatched key scales are rejected.
+        [Theory]
+        [InlineData(0, 1)]
+        [InlineData(1, 1)]
+        public void TestMapKeyTypeWideningAndEmptyMismatch(int firstLength, int secondLength)
+        {
+            static MapArray BuildDecimalKeyMap(int precision, int scale, int length)
+            {
+                var keys = BuildDecimal128Array(precision, scale, length, 1m);
+                var valueBuilder = new Int32Array.Builder();
+                for (int i = 0; i < length; i++)
+                {
+                    valueBuilder.Append(i);
+                }
+                var mapType = new MapType(
+                    new Field("key", keys.Data.DataType, false),
+                    new Field("value", Int32Type.Default, true),
+                    keySorted: true);
+                var entries = new StructArray(
+                    mapType.KeyValueType, length,
+                    new IArrowArray[] { keys, valueBuilder.Build() },
+                    ArrowBuffer.Empty, 0);
+                return new MapArray(
+                    mapType, length,
+                    length == 0
+                        ? new ArrowBuffer.Builder<int>().Append(0).Build()
+                        : new ArrowBuffer.Builder<int>().Append(0).Append(length).Build(),
+                    entries, ArrowBuffer.Empty, 0);
+            }
+
+            var widened = (MapArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+            {
+                BuildDecimalKeyMap(10, 2, firstLength),
+                BuildDecimalKeyMap(15, 2, secondLength),
+            });
+            var widenedType = Assert.IsType<MapType>(widened.Data.DataType);
+            Assert.False(widenedType.KeySorted);
+            Assert.Equal(15, Assert.IsType<Decimal128Type>(widenedType.KeyField.DataType).Precision);
+            Assert.Equal(15, Assert.IsType<Decimal128Type>(((StructType)widened.Data.Children[0].DataType).Fields[0].DataType).Precision);
+            Assert.Equal(15, Assert.IsType<Decimal128Type>(widened.Keys.Data.DataType).Precision);
+
+            var ex = Assert.Throws<ArgumentException>(() => ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+            {
+                BuildDecimalKeyMap(10, 2, 0),
+                BuildDecimalKeyMap(10, 3, secondLength),
+            }));
+            Assert.Contains("scale", ex.Message, StringComparison.OrdinalIgnoreCase);
+
+            var reverseEx = Assert.Throws<ArgumentException>(() => ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+            {
+                BuildDecimalKeyMap(10, 2, secondLength),
+                BuildDecimalKeyMap(10, 3, 0),
+            }));
+            Assert.Contains("scale", reverseEx.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Regression test for issue 500 and PR 516 review. Expected: mismatched nested struct
+        // fields are rejected even when the outer list or map input is empty.
+        [Theory]
+        [InlineData("list", 0, 1)]
+        [InlineData("list", 0, 0)]
+        [InlineData("listview", 0, 1)]
+        [InlineData("map", 0, 1)]
+        [InlineData("map", 1, 1)]
+        public void TestNestedStructFieldMismatchThrows(string kind, int firstLength, int secondLength)
+        {
+            var first = WrapNested(kind, BuildStructArray(new[] { ("a", true) }, 1, firstLength), firstLength);
+            var second = WrapNested(kind, BuildStructArray(new[] { ("b", true) }, 2, secondLength), secondLength);
+
+            var ex = Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new[] { first, second }));
             Assert.Contains("field 0: a vs b", ex.Message);
         }
 
-        // Maps that differ only in value-field nullability must still concatenate.
-        // This is the previous concatenator behavior; the issue 500 struct check
-        // does not apply to a map's entries struct.
-        [Fact]
-        public void TestMapValueNullabilityMismatchStillConcatenates()
+        // Regression test for PR 516 review. Expected: when child concatenation widens a child
+        // type (e.g. Decimal128 precision 10 + 15 -> 15), the outer container type is rebuilt
+        // to match the child's resolved type while keeping the first input's field name.
+        [Theory]
+        [InlineData("list", false)]
+        [InlineData("list", true)]
+        [InlineData("large_list", false)]
+        [InlineData("large_list", true)]
+        [InlineData("listview", false)]
+        [InlineData("listview", true)]
+        [InlineData("large_listview", false)]
+        [InlineData("large_listview", true)]
+        [InlineData("fixed_size_list", false)]
+        [InlineData("fixed_size_list", true)]
+        [InlineData("struct", false)]
+        [InlineData("struct", true)]
+        [InlineData("map", false)]
+        [InlineData("map", true)]
+        [InlineData("sparse_union", false)]
+        [InlineData("sparse_union", true)]
+        [InlineData("dense_union", false)]
+        [InlineData("dense_union", true)]
+        [InlineData("ree", false)]
+        [InlineData("ree", true)]
+        [InlineData("dictionary", false)]
+        [InlineData("dictionary", true)]
+        public void TestNestedChildTypeWideningUpdatesOuterType(string kind, bool firstEmpty)
         {
-            MapArray a = BuildMapArray(valueNullable: true, value: 1);
-            MapArray b = BuildMapArray(valueNullable: false, value: 2);
+            int firstLength = firstEmpty ? 0 : 1;
+            var firstChild = BuildDecimal128Array(10, 2, firstLength, 1m);
+            var secondChild = BuildDecimal128Array(15, 2, 1, 2m);
+            var first = WrapNested(kind, firstChild, firstLength, fieldName: "element");
+            var second = WrapNested(kind, secondChild, 1, fieldName: kind is "struct" or "sparse_union" or "dense_union" ? "element" : "item");
 
-            var result = (MapArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[] { a, b });
-            Assert.Equal(2, result.Length);
-            Int32Array values = Assert.IsType<Int32Array>(result.Values);
-            Assert.Equal(1, values.GetValue(0));
-            Assert.Equal(2, values.GetValue(1));
+            IArrowArray result = ArrowArrayConcatenator.Concatenate(new[] { first, second });
+
+            var declared = Assert.IsType<Decimal128Type>(GetDeclaredChildType(result.Data.DataType));
+            var actual = Assert.IsType<Decimal128Type>(GetActualChildType(result.Data));
+            Assert.Equal(15, declared.Precision);
+            Assert.Equal(2, declared.Scale);
+            Assert.Equal(15, actual.Precision);
+            Assert.Equal(2, actual.Scale);
+
+            if (result.Data.DataType is ListType listType)
+            {
+                Assert.Equal("element", listType.ValueField.Name);
+            }
+            else if (result.Data.DataType is MapType mapType)
+            {
+                Assert.False(mapType.KeySorted);
+                var entriesType = Assert.IsType<StructType>(result.Data.Children[0].DataType);
+                Assert.Equal(15, Assert.IsType<Decimal128Type>(entriesType.Fields[1].DataType).Precision);
+            }
         }
 
-        // Regression test for issue 500. Expected: a map's entries struct skips
-        // field name and nullability checks, but a mismatch in the value struct
-        // is still rejected, same as a standalone struct.
+        // Regression test for PR 516 review. Expected: nested type changes other than decimal
+        // precision (map becoming unsorted, dictionary becoming unordered) also update the outer type.
         [Fact]
-        public void TestMapValueStructFieldMismatchThrows()
+        public void TestNestedMapAndDictionaryTypeChangesUpdateOuterListType()
         {
-            MapArray Build(string fieldName, int value)
+            static MapArray BuildSortedMap(int value)
             {
-                var structType = new StructType(new[] { new Field(fieldName, Int32Type.Default, true) });
-                var valueStruct = new StructArray(
-                    structType, 1,
-                    new IArrowArray[] { new Int32Array.Builder().Append(value).Build() },
-                    ArrowBuffer.Empty, 0);
-                var keys = new StringArray.Builder().Append("k").Build();
+                var mapType = new MapType(StringType.Default, Int32Type.Default, nullable: true, keySorted: true);
+                var builder = new MapArray.Builder(mapType);
+                builder.Append();
+                ((StringArray.Builder)builder.KeyBuilder).Append("k");
+                ((Int32Array.Builder)builder.ValueBuilder).Append(value);
+                return builder.Build();
+            }
+
+            var listOfMaps = (ListArray)ArrowArrayConcatenator.Concatenate(new[]
+            {
+                WrapNested("list", BuildSortedMap(1), 1),
+                WrapNested("list", BuildSortedMap(2), 1),
+            });
+            Assert.False(Assert.IsType<MapType>(((ListType)listOfMaps.Data.DataType).ValueDataType).KeySorted);
+
+            var dictA = BuildDictionaryArray(new StringArray.Builder().Append("a").Build(), ordered: true, 0);
+            var dictB = BuildDictionaryArray(new StringArray.Builder().Append("b").Build(), ordered: true, 0);
+            var listOfDicts = (ListArray)ArrowArrayConcatenator.Concatenate(new[]
+            {
+                WrapNested("list", dictA, 1),
+                WrapNested("list", dictB, 1),
+            });
+            Assert.False(Assert.IsType<DictionaryType>(((ListType)listOfDicts.Data.DataType).ValueDataType).Ordered);
+        }
+
+        // Regression test for PR 516 review. Expected: an empty dictionary input widens the
+        // resolved value type without appending its unused dictionary entries to the shared dictionary.
+        [Fact]
+        public void TestDictionaryEmptyInputWideningKeepsSharedEntries()
+        {
+            var nonEmpty = new DictionaryArray(
+                new DictionaryType(Int32Type.Default, new Decimal128Type(10, 2), ordered: true),
+                new Int32Array.Builder().Append(0).Build(),
+                BuildDecimal128Array(10, 2, 1, 1.25m));
+            var empty = new DictionaryArray(
+                new DictionaryType(Int32Type.Default, new Decimal128Type(15, 2), ordered: true),
+                new Int32Array.Builder().Build(),
+                BuildDecimal128Array(15, 2, 1, 9.99m));
+
+            var result = (DictionaryArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[] { nonEmpty, empty });
+
+            var resultType = Assert.IsType<DictionaryType>(result.Data.DataType);
+            Assert.True(resultType.Ordered);
+            Assert.Equal(15, Assert.IsType<Decimal128Type>(resultType.ValueType).Precision);
+            Assert.Equal(15, Assert.IsType<Decimal128Type>(result.Dictionary.Data.DataType).Precision);
+            Assert.Equal(1, result.Dictionary.Length);
+            Assert.Equal(1.25m, ((Decimal128Array)result.Dictionary).GetValue(0));
+        }
+
+        // Regression test for PR 516 review. Expected: a shared sorted-map dictionary retained across
+        // inputs or paired with an empty input keeps KeySorted == true and reuses the dictionary
+        // buffers without deep-copying; equal-parameter decimal instances also avoid copying.
+        [Fact]
+        public void TestSharedDictionaryPreservesSortedMapAndAvoidsCopy()
+        {
+            static MapArray BuildSortedMap(int length, int value)
+            {
+                var mapType = new MapType(StringType.Default, Int32Type.Default, nullable: true, keySorted: true);
+                var builder = new MapArray.Builder(mapType);
+                for (int i = 0; i < length; i++)
+                {
+                    builder.Append();
+                    ((StringArray.Builder)builder.KeyBuilder).Append("k");
+                    ((Int32Array.Builder)builder.ValueBuilder).Append(value);
+                }
+                return builder.Build();
+            }
+
+            using var sharedMap = BuildSortedMap(1, 7);
+            var retainedMap = new MapArray(sharedMap.Data.Retain());
+            var dictType = new DictionaryType(Int32Type.Default, sharedMap.Data.DataType, ordered: true);
+
+            using var first = new DictionaryArray(dictType, new Int32Array.Builder().Append(0).Build(), sharedMap);
+            using var second = new DictionaryArray(dictType, new Int32Array.Builder().Append(0).Build(), retainedMap);
+            using var result = (DictionaryArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[] { first, second });
+
+            Assert.True(Assert.IsType<MapType>(((DictionaryType)result.Data.DataType).ValueType).KeySorted);
+            Assert.True(Assert.IsType<MapType>(result.Dictionary.Data.DataType).KeySorted);
+            Assert.Equal(1, result.Dictionary.Length);
+            Assert.True(result.Dictionary.Data.Children[0].Children[1].Buffers[1].Span == sharedMap.Data.Children[0].Children[1].Buffers[1].Span);
+
+            using var emptyMap = BuildSortedMap(0, 0);
+            using var emptyDict = new DictionaryArray(
+                new DictionaryType(Int32Type.Default, emptyMap.Data.DataType, ordered: true),
+                new Int32Array.Builder().Build(),
+                emptyMap);
+            using var emptyPlusNonEmpty = (DictionaryArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[] { emptyDict, first });
+
+            Assert.True(Assert.IsType<MapType>(((DictionaryType)emptyPlusNonEmpty.Data.DataType).ValueType).KeySorted);
+            Assert.True(Assert.IsType<MapType>(emptyPlusNonEmpty.Dictionary.Data.DataType).KeySorted);
+            Assert.True(emptyPlusNonEmpty.Dictionary.Data.Children[0].Children[1].Buffers[1].Span == sharedMap.Data.Children[0].Children[1].Buffers[1].Span);
+
+            using var decDict = BuildDecimal128Array(10, 2, 1, 3.50m);
+            using var decEmpty = new DictionaryArray(
+                new DictionaryType(Int32Type.Default, new Decimal128Type(10, 2), ordered: false),
+                new Int32Array.Builder().Build(),
+                BuildDecimal128Array(10, 2, 0));
+            using var decNonEmpty = new DictionaryArray(
+                new DictionaryType(Int32Type.Default, decDict.Data.DataType, ordered: false),
+                new Int32Array.Builder().Append(0).Build(),
+                decDict);
+            using var decResult = (DictionaryArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[] { decEmpty, decNonEmpty });
+
+            Assert.True(decResult.Dictionary.Data.Buffers[1].Span == decDict.Data.Buffers[1].Span);
+            Assert.Equal(3.50m, ((Decimal128Array)decResult.Dictionary).GetValue(0));
+        }
+
+        // Regression test for issue 500 and PR 516 review (aligned with Arrow C++).
+        // Expected: all container types with fields reject nullability mismatches.
+        [Theory]
+        [InlineData("list")]
+        [InlineData("large_list")]
+        [InlineData("listview")]
+        [InlineData("large_listview")]
+        [InlineData("fixed_size_list")]
+        [InlineData("map")]
+        [InlineData("ree")]
+        [InlineData("sparse_union")]
+        [InlineData("dense_union")]
+        public void TestNestedFieldNullabilityMismatchThrows(string kind)
+        {
+            var nonNullChild = new Int32Array.Builder().Append(1).Build();
+            var nullableChild = new Int32Array.Builder().AppendNull().Build();
+            var first = WrapNested(kind, nonNullChild, 1, nullable: false);
+            var second = WrapNested(kind, nullableChild, 1, nullable: true);
+
+            var ex = Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new[] { first, second }));
+            Assert.Contains("nullability", ex.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // Regression test for PR 516 review. Expected: Map key/entries nullability and
+        // RunEndEncoded run-ends nullability mismatches are also rejected.
+        [Fact]
+        public void TestMapAndRunEndEncodedAuxiliaryFieldNullabilityMismatchThrows()
+        {
+            static MapArray BuildMap(bool entriesNullable, bool keyNullable)
+            {
+                var entriesStruct = new StructType(new[]
+                {
+                    new Field("key", StringType.Default, keyNullable),
+                    new Field("value", Int32Type.Default, true),
+                });
+                var mapType = new MapType(new Field("entries", entriesStruct, entriesNullable));
                 var entries = new StructArray(
-                    new MapType(StringType.Default, structType).KeyValueType,
-                    1, new IArrowArray[] { keys, valueStruct }, ArrowBuffer.Empty, 0);
+                    entriesStruct, 1,
+                    new IArrowArray[]
+                    {
+                        new StringArray.Builder().Append("k").Build(),
+                        new Int32Array.Builder().Append(1).Build(),
+                    },
+                    ArrowBuffer.Empty, 0);
                 return new MapArray(
-                    new MapType(StringType.Default, structType),
+                    mapType, 1,
+                    new ArrowBuffer.Builder<int>().Append(0).Append(1).Build(),
+                    entries, ArrowBuffer.Empty, 0);
+            }
+
+            Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+                {
+                    BuildMap(entriesNullable: false, keyNullable: false),
+                    BuildMap(entriesNullable: false, keyNullable: true),
+                }));
+            Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+                {
+                    BuildMap(entriesNullable: false, keyNullable: false),
+                    BuildMap(entriesNullable: true, keyNullable: false),
+                }));
+
+            static RunEndEncodedArray BuildRee(bool runEndsNullable) => new RunEndEncodedArray(new ArrayData(
+                new RunEndEncodedType(
+                    new Field("run_ends", Int32Type.Default, runEndsNullable),
+                    new Field("values", Int32Type.Default, true)),
+                1, 0, 0,
+                System.Array.Empty<ArrowBuffer>(),
+                new[]
+                {
+                    new Int32Array.Builder().Append(1).Build().Data,
+                    new Int32Array.Builder().Append(42).Build().Data,
+                }));
+
+            Assert.Throws<ArgumentException>(() =>
+                ArrowArrayConcatenator.Concatenate(new IArrowArray[] { BuildRee(false), BuildRee(true) }));
+        }
+
+        // Regression test for issue 500 (unions follow the same pattern as structs).
+        // Expected: unions differing in mode, field count, field name, or type ids throw.
+        [Fact]
+        public void TestUnionMismatchThrows()
+        {
+            static UnionArray BuildUnion(UnionMode mode, string[] names, int[] typeIds)
+            {
+                var fields = names.Select(n => new Field(n, Int32Type.Default, true)).ToArray();
+                var children = names.Select(_ => new Int32Array.Builder().Append(1).Build().Data).ToArray();
+                ArrowBuffer[] buffers = mode == UnionMode.Sparse
+                    ? new[] { new ArrowBuffer.Builder<byte>().Append((byte)typeIds[0]).Build() }
+                    : new[]
+                    {
+                        new ArrowBuffer.Builder<byte>().Append((byte)typeIds[0]).Build(),
+                        new ArrowBuffer.Builder<int>().Append(0).Build(),
+                    };
+                return UnionArray.Create(new ArrayData(new UnionType(fields, typeIds, mode), 1, 0, 0, buffers, children));
+            }
+
+            var modeEx = Assert.Throws<ArgumentException>(() => ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+            {
+                BuildUnion(UnionMode.Sparse, new[] { "a" }, new[] { 0 }),
+                BuildUnion(UnionMode.Dense, new[] { "a" }, new[] { 0 }),
+            }));
+            Assert.Contains("mode", modeEx.Message, StringComparison.OrdinalIgnoreCase);
+
+            var nameEx = Assert.Throws<ArgumentException>(() => ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+            {
+                BuildUnion(UnionMode.Sparse, new[] { "a" }, new[] { 0 }),
+                BuildUnion(UnionMode.Sparse, new[] { "b" }, new[] { 0 }),
+            }));
+            Assert.Contains("field 0: a vs b", nameEx.Message);
+
+            var countEx = Assert.Throws<ArgumentException>(() => ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+            {
+                BuildUnion(UnionMode.Sparse, new[] { "a" }, new[] { 0 }),
+                BuildUnion(UnionMode.Sparse, new[] { "a", "b" }, new[] { 0, 1 }),
+            }));
+            Assert.Contains("field counts", countEx.Message, StringComparison.OrdinalIgnoreCase);
+
+            var typeIdEx = Assert.Throws<ArgumentException>(() => ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+            {
+                BuildUnion(UnionMode.Sparse, new[] { "a", "b" }, new[] { 0, 1 }),
+                BuildUnion(UnionMode.Sparse, new[] { "a", "b" }, new[] { 1, 0 }),
+            }));
+            Assert.Contains("type ids", typeIdEx.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private sealed class FailingMemoryAllocator : GarbageMemoryAllocator
+        {
+            private int _remaining;
+
+            public FailingMemoryAllocator(int failAfter) => _remaining = failAfter;
+
+            protected override IMemoryOwner<byte> AllocateInternal(int length, out int bytesAllocated)
+            {
+                if (_remaining-- == 0)
+                {
+                    throw new OutOfMemoryException("Injected allocation failure");
+                }
+                return base.AllocateInternal(length, out bytesAllocated);
+            }
+        }
+
+        // Regression test for PR 516 review. Expected: when nested concatenation throws partway
+        // through (validation error, dense-union offset overflow, or parent buffer allocation
+        // failure), every child ArrayData and parent buffer allocated so far is disposed.
+        [Fact]
+        public void TestNestedConcatenationExceptionPathsDoNotLeakAllocatorMemory()
+        {
+            var allocator = new GarbageMemoryAllocator();
+
+            // 1. Map: keys concatenate first, then values fail validation.
+            var mapA = WrapNested("map", BuildStructArray(new[] { ("a", true) }, 1), 1);
+            var mapB = WrapNested("map", BuildStructArray(new[] { ("b", true) }, 2), 1);
+            Assert.Throws<ArgumentException>(() => ArrowArrayConcatenator.Concatenate(new[] { mapA, mapB }, allocator));
+            Assert.Equal(0, allocator.Outstanding);
+
+            // 2. Dense union: children and type buffer allocate, then offset buffer overflows.
+            var unionType = new UnionType(new[] { new Field("a", Int32Type.Default, true) }, new[] { 0 }, UnionMode.Dense);
+            var denseFirst = new ArrayData(
+                unionType, 1, 0, 0,
+                new[] { new ArrowBuffer.Builder<byte>().Append(0).Build(), new ArrowBuffer.Builder<int>().Append(0).Build() },
+                new[] { new Int32Array.Builder().Append(1).Build().Data });
+            var denseOverflow = new ArrayData(
+                unionType, 1, 0, 0,
+                new[] { new ArrowBuffer.Builder<byte>().Append(0).Build(), new ArrowBuffer.Builder<int>().Append(int.MaxValue).Build() },
+                new[] { new Int32Array.Builder().Append(2).Build().Data });
+            Assert.Throws<OverflowException>(() => ArrayDataConcatenator.Concatenate(new[] { denseFirst, denseOverflow }, allocator));
+            Assert.Equal(0, allocator.Outstanding);
+
+            // 3. Shared dictionary: empty input widens dictionary via allocator, then validity fails.
+            var sharedDictA = new ArrayData(
+                new DictionaryType(Int32Type.Default, new Decimal128Type(10, 2), ordered: false),
+                length: 2, nullCount: 1, offset: 0,
+                new[] { ArrowBuffer.Empty, new ArrowBuffer.Builder<int>().Append(0).Append(0).Build() },
+                children: null,
+                dictionary: BuildDecimal128Array(10, 2, 1, 1.25m).Data);
+            var sharedDictEmpty = new ArrayData(
+                new DictionaryType(Int32Type.Default, new Decimal128Type(15, 2), ordered: false),
+                length: 0, nullCount: 0, offset: 0,
+                new[] { ArrowBuffer.Empty, ArrowBuffer.Empty },
+                children: null,
+                dictionary: BuildDecimal128Array(15, 2, 0).Data);
+            Assert.Throws<Exception>(() => ArrayDataConcatenator.Concatenate(new[] { sharedDictA, sharedDictEmpty }, allocator));
+            Assert.Equal(0, allocator.Outstanding);
+
+            // 4. Parent buffer allocation failures across all nested containers
+            // (using fixed-width map keys so failures isolate nested container cleanup rather than
+            // pre-existing leaf string concatenation; plus a nullable list so validityBuffer allocates
+            // before offsetBuffer fails).
+            static MapArray BuildIntKeyMap(int precision, decimal value)
+            {
+                var keys = new Int32Array.Builder().Append(1).Build();
+                var values = BuildDecimal128Array(precision, 2, 1, value);
+                var mapType = new MapType(new Field("key", Int32Type.Default, false), new Field("value", values.Data.DataType, true));
+                var entries = new StructArray(mapType.KeyValueType, 1, new IArrowArray[] { keys, values }, ArrowBuffer.Empty, 0);
+                return new MapArray(mapType, 1, new ArrowBuffer.Builder<int>().Append(0).Append(1).Build(), entries, ArrowBuffer.Empty, 0);
+            }
+
+            string[] kinds = { "list", "large_list", "listview", "large_listview", "fixed_size_list", "struct", "map", "sparse_union", "dense_union", "ree", "dictionary" };
+            foreach (string kind in kinds)
+            {
+                IArrowArray first = kind == "map" ? BuildIntKeyMap(10, 1m) : WrapNested(kind, BuildDecimal128Array(10, 2, 1, 1m), 1);
+                IArrowArray second = kind == "map" ? BuildIntKeyMap(15, 2m) : WrapNested(kind, BuildDecimal128Array(15, 2, 1, 2m), 1);
+                for (int failAfter = 0; failAfter < 12; failAfter++)
+                {
+                    var failing = new FailingMemoryAllocator(failAfter);
+                    try
+                    {
+                        using (IArrowArray result = ArrowArrayConcatenator.Concatenate(new[] { first, second }, failing))
+                        {
+                        }
+                        Assert.Equal(0, failing.Outstanding);
+                        break;
+                    }
+                    catch (OutOfMemoryException)
+                    {
+                        Assert.True(failing.Outstanding == 0, $"{kind} failAfter={failAfter} leaked {failing.Outstanding}");
+                    }
+                }
+            }
+
+            var nullableListBuilder = new ListArray.Builder(Int32Type.Default);
+            nullableListBuilder.AppendNull();
+            var nullableList = nullableListBuilder.Build();
+            for (int failAfter = 0; failAfter < 6; failAfter++)
+            {
+                var failing = new FailingMemoryAllocator(failAfter);
+                try
+                {
+                    using (IArrowArray result = ArrowArrayConcatenator.Concatenate(new IArrowArray[] { nullableList, nullableList }, failing))
+                    {
+                    }
+                    Assert.Equal(0, failing.Outstanding);
+                    break;
+                }
+                catch (OutOfMemoryException)
+                {
+                    Assert.Equal(0, failing.Outstanding);
+                }
+            }
+        }
+
+        // Regression test for PR 516 review. Expected: lists differing only in item field name
+        // keep the first input's field name, and maps whose entries structs use non-default field
+        // names still concatenate without needing a struct-check bypass flag.
+        [Fact]
+        public void TestListAndMapCustomFieldNamesStillConcatenate()
+        {
+            var firstList = WrapNested("list", new Int32Array.Builder().Append(1).Build(), 1, fieldName: "element");
+            var secondList = WrapNested("list", new Int32Array.Builder().Append(2).Build(), 1, fieldName: "item");
+            var joinedList = (ListArray)ArrowArrayConcatenator.Concatenate(new[] { firstList, secondList });
+            Assert.Equal("element", ((ListType)joinedList.Data.DataType).ValueField.Name);
+            Assert.Equal(2, joinedList.Length);
+
+            static MapArray BuildMapWithEntriesNames(string keyName, string valueName, int value)
+            {
+                var entriesType = new StructType(new[]
+                {
+                    new Field(keyName, StringType.Default, false),
+                    new Field(valueName, Int32Type.Default, true),
+                });
+                var entries = new StructArray(
+                    entriesType, 1,
+                    new IArrowArray[]
+                    {
+                        new StringArray.Builder().Append("k").Build(),
+                        new Int32Array.Builder().Append(value).Build(),
+                    },
+                    ArrowBuffer.Empty, 0);
+                return new MapArray(
+                    new MapType(StringType.Default, Int32Type.Default, nullable: true),
                     1,
                     new ArrowBuffer.Builder<int>().Append(0).Append(1).Build(),
                     entries, ArrowBuffer.Empty, 0);
             }
 
-            var ex = Assert.Throws<ArgumentException>(() =>
-                ArrowArrayConcatenator.Concatenate(new IArrowArray[] { Build("a", 1), Build("b", 2) }));
-            Assert.Contains("field 0: a vs b", ex.Message);
+            var joinedMap = (MapArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[]
+            {
+                BuildMapWithEntriesNames("key", "value", 1),
+                BuildMapWithEntriesNames("k", "v", 2),
+            });
+            Assert.Equal(2, joinedMap.Length);
+            var values = Assert.IsType<Int32Array>(joinedMap.Values);
+            Assert.Equal(1, values.GetValue(0));
+            Assert.Equal(2, values.GetValue(1));
         }
 
         [Fact]
