@@ -775,7 +775,8 @@ namespace Apache.Arrow
                     arrayData.EnsureBufferCount(bufferCount);
                 }
 
-                // For dense mode, the offsets aren't adjusted so are into the non-sliced child arrays
+                // For non-empty dense inputs, offsets aren't adjusted so they reference the unsliced child arrays.
+                // Empty dense inputs still pass zero-length child slices so unused backing children aren't merged.
                 Func<int, List<ArrayData>> selectChildren = type.Mode == UnionMode.Sparse
                     ? SelectSlicedChildren
                     : SelectChildren;
@@ -1956,15 +1957,17 @@ namespace Apache.Arrow
 
                     foreach (ArrayData arrayData in _arrayDataList)
                     {
-                        if (arrayData.Length > 0)
+                        if (arrayData.Length == 0)
                         {
-                            ReadOnlySpan<byte> typeSpan = arrayData.Buffers[0].Span.Slice(arrayData.Offset, arrayData.Length);
-                            ReadOnlySpan<int> offsetSpan = arrayData.Buffers[1].Span.CastTo<int>().Slice(arrayData.Offset, arrayData.Length);
-                            for (int i = 0; i < arrayData.Length; ++i)
-                            {
-                                var typeId = typeSpan[i];
-                                destination[position++] = checked(baseOffsets[typeId] + offsetSpan[i]);
-                            }
+                            continue;
+                        }
+
+                        ReadOnlySpan<byte> typeSpan = arrayData.Buffers[0].Span.Slice(arrayData.Offset, arrayData.Length);
+                        ReadOnlySpan<int> offsetSpan = arrayData.Buffers[1].Span.CastTo<int>().Slice(arrayData.Offset, arrayData.Length);
+                        for (int i = 0; i < arrayData.Length; ++i)
+                        {
+                            var typeId = typeSpan[i];
+                            destination[position++] = checked(baseOffsets[typeId] + offsetSpan[i]);
                         }
 
                         for (int i = 0; i < typeCount; ++i)
@@ -1991,7 +1994,8 @@ namespace Apache.Arrow
 
                 foreach (ArrayData arrayData in _arrayDataList)
                 {
-                    children.Add(arrayData.Children[index]);
+                    ArrayData child = arrayData.Children[index];
+                    children.Add(arrayData.Length == 0 ? child.Slice(0, 0) : child);
                 }
 
                 return children;

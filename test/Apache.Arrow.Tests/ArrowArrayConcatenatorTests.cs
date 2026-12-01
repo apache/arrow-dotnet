@@ -1958,6 +1958,98 @@ namespace Apache.Arrow.Tests
             Assert.Equal(3.50m, ((Decimal128Array)decResult.Dictionary).GetValue(0));
         }
 
+        // Regression test for PR 516 review. Expected: zero-length dense-union slices with
+        // populated backing children do not pull unused child payloads into concatenation,
+        // base-offset accumulation, or shared-dictionary validation.
+        [Fact]
+        public void TestEmptyDenseUnionWithPopulatedBackingChildren()
+        {
+            static DenseUnionArray BuildDictDenseUnion(int dictStart, int dictCount)
+            {
+                var dictType = new DictionaryType(Int8Type.Default, Int32Type.Default, ordered: false);
+                var dictChild = new DictionaryArray(
+                    dictType,
+                    new Int8Array.Builder().Append(0).Build(),
+                    new Int32Array.Builder().AppendRange(Enumerable.Range(dictStart, dictCount)).Build());
+                var unionType = new UnionType(new[] { new Field("d", dictType, true) }, new[] { 0 }, UnionMode.Dense);
+                return new DenseUnionArray(
+                    unionType, 1, new IArrowArray[] { dictChild },
+                    new ArrowBuffer.Builder<byte>().Append(0).Build(),
+                    new ArrowBuffer.Builder<int>().Append(0).Build());
+            }
+
+            // 1. Empty list of dense unions backed by a 100-entry int8 dictionary + non-empty list
+            // backed by a distinct 100-entry int8 dictionary must not merge to 200 entries and overflow.
+            var emptyList = new ListArray(
+                new ListType(BuildDictDenseUnion(0, 100).Data.DataType),
+                0,
+                new ArrowBuffer.Builder<int>().Append(0).Build(),
+                BuildDictDenseUnion(0, 100),
+                ArrowBuffer.Empty, 0);
+            var populatedList = new ListArray(
+                new ListType(BuildDictDenseUnion(1000, 100).Data.DataType),
+                1,
+                new ArrowBuffer.Builder<int>().Append(0).Append(1).Build(),
+                BuildDictDenseUnion(1000, 100),
+                ArrowBuffer.Empty, 0);
+
+            var joinedList = (ListArray)ArrowArrayConcatenator.Concatenate(new IArrowArray[] { emptyList, populatedList });
+            var joinedUnion = Assert.IsType<DenseUnionArray>(joinedList.Values);
+            Assert.Equal(1, joinedUnion.Length);
+            Assert.Equal(new[] { 0 }, joinedUnion.ValueOffsets.ToArray());
+            var joinedDict = Assert.IsType<DictionaryArray>(joinedUnion.Fields[0]);
+            Assert.Equal(100, joinedDict.Dictionary.Length);
+            Assert.Equal(1000, ((Int32Array)joinedDict.Dictionary).GetValue(((Int8Array)joinedDict.Indices).GetValue(0).Value));
+
+            // 2. Empty dense-union slice between two non-empty inputs must not contribute child
+            // elements or inflate subsequent dense-union offsets.
+            static DenseUnionArray BuildIntDenseUnion(params int[] values)
+            {
+                var unionType = new UnionType(new[] { new Field("v", Int32Type.Default, true) }, new[] { 0 }, UnionMode.Dense);
+                return new DenseUnionArray(
+                    unionType, 1,
+                    new IArrowArray[] { new Int32Array.Builder().AppendRange(values).Build() },
+                    new ArrowBuffer.Builder<byte>().Append(0).Build(),
+                    new ArrowBuffer.Builder<int>().Append(0).Build());
+            }
+
+            var firstUnion = BuildIntDenseUnion(10);
+            var emptyUnionSlice = ArrowArrayFactory.Slice(BuildIntDenseUnion(99, 98, 97), 0, 0);
+            var secondUnion = BuildIntDenseUnion(20);
+            var combinedUnion = (DenseUnionArray)ArrowArrayConcatenator.Concatenate(
+                new IArrowArray[] { firstUnion, emptyUnionSlice, secondUnion });
+            Assert.Equal(2, combinedUnion.Length);
+            Assert.Equal(new[] { 0, 1 }, combinedUnion.ValueOffsets.ToArray());
+            Assert.Equal(new[] { 10, 20 }, ((Int32Array)combinedUnion.Fields[0]).Values.ToArray());
+
+            // 3. Shared dense-union dictionaries (retained across inputs or paired with an empty
+            // input) must keep the shared dictionary without copying its backing child payload.
+            const int backingCount = 1000;
+            var unionDict = BuildIntDenseUnion(Enumerable.Range(42, backingCount).ToArray());
+            var retainedUnionDict = UnionArray.Create(unionDict.Data.Retain());
+            var outerDictType = new DictionaryType(Int32Type.Default, unionDict.Data.DataType, ordered: false);
+            using var dictFirst = new DictionaryArray(outerDictType, new Int32Array.Builder().Append(0).Build(), unionDict);
+            using var dictSecond = new DictionaryArray(outerDictType, new Int32Array.Builder().Append(0).Build(), retainedUnionDict);
+            using var dictEmpty = new DictionaryArray(
+                outerDictType,
+                new Int32Array.Builder().Build(),
+                BuildIntDenseUnion(Enumerable.Range(5000, backingCount).ToArray()));
+
+            foreach (IArrowArray[] inputs in new[] { new IArrowArray[] { dictFirst, dictSecond }, new IArrowArray[] { dictEmpty, dictFirst } })
+            {
+                var allocator = new GarbageMemoryAllocator();
+                using (var dictResult = (DictionaryArray)ArrowArrayConcatenator.Concatenate(inputs, allocator))
+                {
+                    Assert.True(dictResult.Dictionary.Data.Children[0].Buffers[1].Span == unionDict.Data.Children[0].Buffers[1].Span);
+                    Assert.True(
+                        allocator.Statistics.BytesAllocated < backingCount * sizeof(int),
+                        $"Validation should not copy the dense-union backing child (allocated {allocator.Statistics.BytesAllocated} bytes)");
+                    Assert.Equal(42, ((Int32Array)((DenseUnionArray)dictResult.Dictionary).Fields[0]).GetValue(0));
+                }
+                Assert.Equal(0, allocator.Outstanding);
+            }
+        }
+
         // Regression test for issue 500 and PR 516 review (aligned with Arrow C++).
         // Expected: all container types with fields reject nullability mismatches.
         [Theory]
