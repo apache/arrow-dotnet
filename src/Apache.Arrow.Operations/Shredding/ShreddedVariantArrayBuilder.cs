@@ -174,7 +174,7 @@ namespace Apache.Arrow.Operations.Shredding
                 }
                 StructArray elementGroup = BuildElementGroupArray(entry.Value, fieldShreds, allocator);
                 fieldArrays.Add(elementGroup);
-                fieldDefs.Add(new Field(entry.Key, elementGroup.Data.DataType, true));
+                fieldDefs.Add(new Field(entry.Key, elementGroup.Data.DataType, false));
             }
 
             ArrowBuffer nullBitmap = BuildNullBitmap(typedValues, v => v != null, rowCount,
@@ -211,7 +211,7 @@ namespace Apache.Arrow.Operations.Shredding
             }
 
             StructArray elementGroup = BuildElementGroupArray(schema.ArrayElement, flatElements, allocator);
-            Field elementField = new Field("element", elementGroup.Data.DataType, true);
+            Field elementField = new Field("element", elementGroup.Data.DataType, false);
             ListType listType = new ListType(elementField);
             ArrowBuffer nullBitmap = nullCount > 0 ? validity.Build(allocator) : ArrowBuffer.Empty;
             return new ListArray(listType, rowCount, offsets.Build(allocator), elementGroup, nullBitmap, nullCount);
@@ -220,7 +220,9 @@ namespace Apache.Arrow.Operations.Shredding
         /// <summary>
         /// Builds a <c>{value?, typed_value?}</c> element group. Always emits both
         /// sub-fields (for simplicity) — readers tolerate the absent-field case via
-        /// null entries.
+        /// null entries. The group itself is never null: a missing field is a group
+        /// whose <c>value</c> and <c>typed_value</c> are both null, as the Parquet
+        /// variant shredding spec requires.
         /// </summary>
         private static StructArray BuildElementGroupArray(
             ShredSchema schema,
@@ -246,18 +248,8 @@ namespace Apache.Arrow.Operations.Shredding
                 children.Add(typedArr);
             }
 
-            // Outer slot validity: non-null iff the slot isn't "missing" (both columns null).
-            ArrowBuffer.BitmapBuilder validity = new ArrowBuffer.BitmapBuilder();
-            int nullCount = 0;
-            foreach (ShredResult r in results)
-            {
-                if (r.IsMissing) { validity.Append(false); nullCount++; }
-                else validity.Append(true);
-            }
-            ArrowBuffer nullBitmap = nullCount > 0 ? validity.Build(allocator) : ArrowBuffer.Empty;
-
             StructType structType = new StructType(fieldDefs);
-            return new StructArray(structType, rowCount, children, nullBitmap, nullCount);
+            return new StructArray(structType, rowCount, children, ArrowBuffer.Empty, 0);
         }
 
         // ---------------------------------------------------------------

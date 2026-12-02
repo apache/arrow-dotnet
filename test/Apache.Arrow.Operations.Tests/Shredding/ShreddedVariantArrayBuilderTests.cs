@@ -427,6 +427,63 @@ namespace Apache.Arrow.Operations.Tests.Shredding
             Assert.IsType<ListArray>(array.TypedValueArray);
         }
 
+        // Expected values come from the Parquet VariantShredding spec: each shredded object
+        // field is a "required group" with optional value and typed_value, and a field missing
+        // from a present object is a non-null group with both children null.
+        [Fact]
+        public void Object_MissingField_IsNonNullGroupWithNullChildren()
+        {
+            ShredSchema schema = ShredSchema.ForObject(new Dictionary<string, ShredSchema>
+            {
+                { "a", ShredSchema.Primitive(ShredType.Int8) },
+            });
+            var values = new List<VariantValue>
+            {
+                VariantValue.FromObject(new Dictionary<string, VariantValue> { { "a", VariantValue.FromInt8(1) } }),
+                VariantValue.FromObject(new Dictionary<string, VariantValue> { { "b", VariantValue.FromInt8(1) } }),
+            };
+            VariantArray array = AssertRoundTrip(values, schema);
+
+            var typed = (StructArray)array.TypedValueArray;
+            Assert.False(((StructType)typed.Data.DataType).Fields[0].IsNullable);
+
+            var group = (StructArray)typed.Fields[0];
+            Assert.False(group.IsNull(1));
+            Assert.True(group.Fields[0].IsNull(1));
+            Assert.True(group.Fields[1].IsNull(1));
+        }
+
+        // Same spec rule as above, applied to the list "element" group (a required group)
+        // and to a shredded object field nested inside it.
+        [Fact]
+        public void Array_Element_IsNonNullableGroup_AndMissingNestedFieldIsNonNull()
+        {
+            ShredSchema schema = ShredSchema.ForArray(
+                ShredSchema.ForObject(new Dictionary<string, ShredSchema>
+                {
+                    { "a", ShredSchema.Primitive(ShredType.Int8) },
+                }));
+            var values = new List<VariantValue>
+            {
+                VariantValue.FromArray(
+                    VariantValue.FromObject(new Dictionary<string, VariantValue> { { "a", VariantValue.FromInt8(1) } }),
+                    VariantValue.FromObject(new Dictionary<string, VariantValue> { { "b", VariantValue.FromInt8(1) } })),
+            };
+            VariantArray array = AssertRoundTrip(values, schema);
+
+            var list = (ListArray)array.TypedValueArray;
+            Assert.False(((ListType)list.Data.DataType).ValueField.IsNullable);
+
+            var element = (StructArray)list.Values;
+            var elementTyped = (StructArray)element.Fields[1];
+            Assert.False(((StructType)elementTyped.Data.DataType).Fields[0].IsNullable);
+
+            var group = (StructArray)elementTyped.Fields[0];
+            Assert.False(group.IsNull(1));
+            Assert.True(group.Fields[0].IsNull(1));
+            Assert.True(group.Fields[1].IsNull(1));
+        }
+
         // ---------------------------------------------------------------
         // Reader-side composition: built array is usable by the shredded reader.
         // ---------------------------------------------------------------
