@@ -186,26 +186,47 @@ namespace Apache.Arrow
 
                 if (sharedDictionary)
                 {
+                    ArrayData resultDictionary = ResolveSharedDictionary(firstDictionary, contributing.Count > 0);
                     // The result reuses a dictionary every input describes, so it is ordered
                     // only if every input says that dictionary is ordered.
-                    DictionaryType sharedType = type.Ordered == allOrdered
+                    DictionaryType sharedType = type.Ordered == allOrdered && ReferenceEquals(resultDictionary.DataType, type.ValueType)
                         ? type
-                        : new DictionaryType(type.IndexType, type.ValueType, allOrdered);
-                    ArrowBuffer sharedValidityBuffer = ConcatenateValidityBuffer();
-                    ArrowBuffer indexBuffer = ConcatenateFixedWidthTypeValueBuffer(1, type);
-                    Result = new ArrayData(sharedType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { sharedValidityBuffer, indexBuffer }, null, firstDictionary.Retain());
+                        : new DictionaryType(type.IndexType, resultDictionary.DataType, allOrdered);
+                    ArrowBuffer sharedValidityBuffer = ArrowBuffer.Empty;
+                    ArrowBuffer indexBuffer;
+                    try
+                    {
+                        sharedValidityBuffer = ConcatenateValidityBuffer();
+                        indexBuffer = ConcatenateFixedWidthTypeValueBuffer(1, type);
+                    }
+                    catch
+                    {
+                        sharedValidityBuffer.Dispose();
+                        resultDictionary.Dispose();
+                        throw;
+                    }
+
+                    Result = new ArrayData(sharedType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { sharedValidityBuffer, indexBuffer }, null, resultDictionary);
                     return;
                 }
 
                 // Append the dictionaries end to end and shift each input's indices past the
-                // entries of the dictionaries before it. Nothing shows that the appended entries
-                // are in order, so the result is never ordered.
-                var dictionaries = new List<ArrayData>(contributing.Count);
+                // entries of the dictionaries before it. Empty inputs still pass a zero-length
+                // slice so their dictionary value types are checked and widened too.
+                // Nothing shows that the appended entries are in order, so the result is never ordered.
+                var dictionaries = new List<ArrayData>(_arrayDataList.Count);
                 long dictionaryLength = 0;
-                foreach (ArrayData arrayData in contributing)
+                foreach (ArrayData arrayData in _arrayDataList)
                 {
-                    dictionaries.Add(arrayData.Dictionary);
-                    dictionaryLength += arrayData.Dictionary.Length;
+                    if (arrayData.Length == 0)
+                    {
+                        dictionaries.Add(arrayData.Dictionary.Slice(0, 0));
+                    }
+                    else
+                    {
+                        dictionaries.Add(arrayData.Dictionary);
+                        dictionaryLength += arrayData.Dictionary.Length;
+                    }
                 }
 
                 if (dictionaryLength - 1 > MaxIndexValue(indexType))
@@ -230,10 +251,118 @@ namespace Apache.Arrow
                     throw;
                 }
 
-                var combinedType = type.Ordered
-                    ? new DictionaryType(type.IndexType, type.ValueType, false)
-                    : type;
+                var combinedType = !type.Ordered && ReferenceEquals(combinedDictionary.DataType, type.ValueType)
+                    ? type
+                    : new DictionaryType(type.IndexType, combinedDictionary.DataType, false);
                 Result = new ArrayData(combinedType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, shiftedIndexBuffer }, null, combinedDictionary);
+            }
+
+            private ArrayData ResolveSharedDictionary(ArrayData firstDictionary, bool hasContributing)
+            {
+                bool allSameInstance = true;
+                foreach (ArrayData arrayData in _arrayDataList)
+                {
+                    if (!ReferenceEquals(arrayData.Dictionary, firstDictionary))
+                    {
+                        allSameInstance = false;
+                        break;
+                    }
+                }
+
+                if (allSameInstance)
+                {
+                    return firstDictionary.Retain();
+                }
+
+                // Validate all inputs' dictionary value types (including empty inputs) via normal concatenation.
+                var emptyDictionaries = new List<ArrayData>(_arrayDataList.Count);
+                foreach (ArrayData arrayData in _arrayDataList)
+                {
+                    emptyDictionaries.Add(arrayData.Dictionary.Slice(0, 0));
+                }
+
+                ArrayData validated = Concatenate(emptyDictionaries, _allocator);
+                if (MatchesResolvedType(firstDictionary.DataType, validated.DataType))
+                {
+                    validated.Dispose();
+                    return firstDictionary.Retain();
+                }
+
+                if (!hasContributing)
+                {
+                    return validated;
+                }
+
+                // An input widened or changed the value type (e.g. decimal precision);
+                // rebuild the single shared dictionary with the resolved type without adding empty-input entries.
+                validated.Dispose();
+                var resolvedInputs = new List<ArrayData>(_arrayDataList.Count);
+                bool addedFirst = false;
+                foreach (ArrayData arrayData in _arrayDataList)
+                {
+                    if (!addedFirst && ReferenceEquals(arrayData.Dictionary, firstDictionary))
+                    {
+                        resolvedInputs.Add(firstDictionary);
+                        addedFirst = true;
+                    }
+                    else
+                    {
+                        resolvedInputs.Add(arrayData.Dictionary.Slice(0, 0));
+                    }
+                }
+
+                return Concatenate(resolvedInputs, _allocator);
+            }
+
+            private static bool MatchesResolvedType(IArrowType current, IArrowType resolved)
+            {
+                if (ReferenceEquals(current, resolved))
+                {
+                    return true;
+                }
+
+                if (current.TypeId != resolved.TypeId)
+                {
+                    return false;
+                }
+
+                switch (current)
+                {
+                    case Decimal32Type d:
+                        return d.Precision == ((Decimal32Type)resolved).Precision && d.Scale == ((Decimal32Type)resolved).Scale;
+                    case Decimal64Type d:
+                        return d.Precision == ((Decimal64Type)resolved).Precision && d.Scale == ((Decimal64Type)resolved).Scale;
+                    case Decimal128Type d:
+                        return d.Precision == ((Decimal128Type)resolved).Precision && d.Scale == ((Decimal128Type)resolved).Scale;
+                    case Decimal256Type d:
+                        return d.Precision == ((Decimal256Type)resolved).Precision && d.Scale == ((Decimal256Type)resolved).Scale;
+                    case DictionaryType d:
+                        var otherDict = (DictionaryType)resolved;
+                        return d.Ordered == otherDict.Ordered &&
+                            MatchesResolvedType(d.IndexType, otherDict.IndexType) &&
+                            MatchesResolvedType(d.ValueType, otherDict.ValueType);
+                    case MapType m:
+                        // Reusing a single shared dictionary does not merge separate maps, so keep KeySorted.
+                        var otherMap = (MapType)resolved;
+                        return MatchesResolvedType(m.KeyField.DataType, otherMap.KeyField.DataType) &&
+                            MatchesResolvedType(m.ValueField.DataType, otherMap.ValueField.DataType);
+                    case NestedType n:
+                        var otherNested = (NestedType)resolved;
+                        if (n.Fields.Count != otherNested.Fields.Count)
+                        {
+                            return false;
+                        }
+                        for (int i = 0; i < n.Fields.Count; i++)
+                        {
+                            if (!MatchesResolvedType(n.Fields[i].DataType, otherNested.Fields[i].DataType))
+                            {
+                                return false;
+                            }
+                        }
+                        return true;
+                    default:
+                        return true;
+                }
             }
 
             private static bool SharesContents(ArrayData left, ArrayData right)
@@ -370,12 +499,12 @@ namespace Apache.Arrow
             public void Visit(LargeListViewType type)
             {
                 CheckData(type, 3);
-                ArrowBuffer validityBuffer = ConcatenateValidityBuffer();
-                ArrowBuffer sizesBuffer = ConcatenateFixedWidthTypeValueBuffer(2, Int64Type.Default);
+                CheckListChildCompatibility(type);
 
                 var children = new List<ArrayData>(_arrayDataList.Count);
                 int offsetsByteLength = checked(_totalLength * sizeof(long));
                 IMemoryOwner<byte> offsetsOwner = AllocateBuffer(offsetsByteLength, out Span<byte> offsetsBytes);
+                ArrayData combinedChild;
                 try
                 {
                     Span<long> destination = offsetsBytes.CastTo<long>();
@@ -384,12 +513,13 @@ namespace Apache.Arrow
 
                     foreach (ArrayData arrayData in _arrayDataList)
                     {
+                        var child = arrayData.Children[0];
                         if (arrayData.Length == 0)
                         {
+                            children.Add(child.Slice(0, 0));
                             continue;
                         }
 
-                        var child = arrayData.Children[0];
                         ReadOnlySpan<long> offsets = arrayData.Buffers[1].Span.CastTo<long>().Slice(arrayData.Offset, arrayData.Length);
                         ReadOnlySpan<long> sizes = arrayData.Buffers[2].Span.CastTo<long>().Slice(arrayData.Offset, arrayData.Length);
                         long minOffset = 0;
@@ -429,6 +559,8 @@ namespace Apache.Arrow
                         baseOffset += childLength;
                         children.Add(child);
                     }
+
+                    combinedChild = Concatenate(children, _allocator);
                 }
                 catch
                 {
@@ -437,9 +569,26 @@ namespace Apache.Arrow
                 }
 
                 ArrowBuffer offsetBuffer = BuildBuffer(offsetsOwner, offsetsByteLength);
-                ArrayData combinedChild = ConcatenateChildrenOrEmpty(children);
+                ArrowBuffer validityBuffer = ArrowBuffer.Empty;
+                ArrowBuffer sizesBuffer;
+                try
+                {
+                    validityBuffer = ConcatenateValidityBuffer();
+                    sizesBuffer = ConcatenateFixedWidthTypeValueBuffer(2, Int64Type.Default);
+                }
+                catch
+                {
+                    validityBuffer.Dispose();
+                    offsetBuffer.Dispose();
+                    combinedChild.Dispose();
+                    throw;
+                }
 
-                Result = new ArrayData(type, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer, sizesBuffer }, new[] { combinedChild });
+                LargeListViewType resultType = ReferenceEquals(combinedChild.DataType, type.ValueDataType)
+                    ? type
+                    : new LargeListViewType(WithDataType(type.ValueField, combinedChild.DataType));
+
+                Result = new ArrayData(resultType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer, sizesBuffer }, new[] { combinedChild });
             }
 
             public void Visit(ListType type) => ConcatenateLists(type);
@@ -447,12 +596,12 @@ namespace Apache.Arrow
             public void Visit(ListViewType type)
             {
                 CheckData(type, 3);
-                ArrowBuffer validityBuffer = ConcatenateValidityBuffer();
-                ArrowBuffer sizesBuffer = ConcatenateFixedWidthTypeValueBuffer(2, Int32Type.Default);
+                CheckListChildCompatibility(type);
 
                 var children = new List<ArrayData>(_arrayDataList.Count);
                 int offsetsByteLength = checked(_totalLength * sizeof(int));
                 IMemoryOwner<byte> offsetsOwner = AllocateBuffer(offsetsByteLength, out Span<byte> offsetsBytes);
+                ArrayData combinedChild;
                 try
                 {
                     Span<int> destination = offsetsBytes.CastTo<int>();
@@ -461,12 +610,13 @@ namespace Apache.Arrow
 
                     foreach (ArrayData arrayData in _arrayDataList)
                     {
+                        var child = arrayData.Children[0];
                         if (arrayData.Length == 0)
                         {
+                            children.Add(child.Slice(0, 0));
                             continue;
                         }
 
-                        var child = arrayData.Children[0];
                         ReadOnlySpan<int> offsets = arrayData.Buffers[1].Span.CastTo<int>().Slice(arrayData.Offset, arrayData.Length);
                         ReadOnlySpan<int> sizes = arrayData.Buffers[2].Span.CastTo<int>().Slice(arrayData.Offset, arrayData.Length);
                         int minOffset = 0;
@@ -506,6 +656,8 @@ namespace Apache.Arrow
                         baseOffset += childLength;
                         children.Add(child);
                     }
+
+                    combinedChild = Concatenate(children, _allocator);
                 }
                 catch
                 {
@@ -514,26 +666,46 @@ namespace Apache.Arrow
                 }
 
                 ArrowBuffer offsetBuffer = BuildBuffer(offsetsOwner, offsetsByteLength);
-                ArrayData combinedChild = ConcatenateChildrenOrEmpty(children);
+                ArrowBuffer validityBuffer = ArrowBuffer.Empty;
+                ArrowBuffer sizesBuffer;
+                try
+                {
+                    validityBuffer = ConcatenateValidityBuffer();
+                    sizesBuffer = ConcatenateFixedWidthTypeValueBuffer(2, Int32Type.Default);
+                }
+                catch
+                {
+                    validityBuffer.Dispose();
+                    offsetBuffer.Dispose();
+                    combinedChild.Dispose();
+                    throw;
+                }
 
-                Result = new ArrayData(type, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer, sizesBuffer }, new[] { combinedChild });
+                ListViewType resultType = ReferenceEquals(combinedChild.DataType, type.ValueDataType)
+                    ? type
+                    : new ListViewType(WithDataType(type.ValueField, combinedChild.DataType));
+
+                Result = new ArrayData(resultType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer, sizesBuffer }, new[] { combinedChild });
             }
 
             public void Visit(FixedSizeListType type)
             {
                 CheckData(type, 1);
                 CheckFixedSizeListCompatibility(type);
+                CheckListChildCompatibility(type);
                 var listSize = type.ListSize;
-                ArrowBuffer validityBuffer = ConcatenateValidityBuffer();
 
                 var children = new List<ArrayData>(_arrayDataList.Count);
-
                 foreach (ArrayData arrayData in _arrayDataList)
                 {
                     var offset = arrayData.Offset;
                     var length = arrayData.Length;
                     var child = arrayData.Children[0];
-                    if (offset != 0 || child.Length != length * listSize)
+                    if (length == 0)
+                    {
+                        child = child.Slice(0, 0);
+                    }
+                    else if (offset != 0 || child.Length != length * listSize)
                     {
                         child = child.Slice(offset * listSize, length * listSize);
                     }
@@ -541,23 +713,46 @@ namespace Apache.Arrow
                     children.Add(child);
                 }
 
-                ArrayData combinedChild = ConcatenateChildrenOrEmpty(children);
+                ArrayData combinedChild = Concatenate(children, _allocator);
+                ArrowBuffer validityBuffer;
+                try
+                {
+                    validityBuffer = ConcatenateValidityBuffer();
+                }
+                catch
+                {
+                    combinedChild.Dispose();
+                    throw;
+                }
 
-                Result = new ArrayData(type, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer }, new[] { combinedChild });
+                FixedSizeListType resultType = ReferenceEquals(combinedChild.DataType, type.ValueDataType)
+                    ? type
+                    : new FixedSizeListType(WithDataType(type.ValueField, combinedChild.DataType), listSize);
+
+                Result = new ArrayData(resultType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer }, new[] { combinedChild });
             }
 
             public void Visit(StructType type)
             {
                 CheckData(type, 1);
-                ArrowBuffer validityBuffer = ConcatenateValidityBuffer();
-                List<ArrayData> children = new List<ArrayData>(type.Fields.Count);
+                CheckStructCompatibility(type);
 
-                for (int i = 0; i < type.Fields.Count; i++)
+                var children = ConcatenateFieldChildren(type.Fields.Count, SelectSlicedChildren);
+                ArrowBuffer validityBuffer;
+                try
                 {
-                    children.Add(Concatenate(SelectSlicedChildren(i), _allocator));
+                    validityBuffer = ConcatenateValidityBuffer();
+                }
+                catch
+                {
+                    DisposeAll(children);
+                    throw;
                 }
 
-                Result = new ArrayData(type, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer }, children);
+                Field[] updatedFields = ResolveFields(type.Fields, children);
+                StructType resultType = updatedFields == null ? type : new StructType(updatedFields);
+
+                Result = new ArrayData(resultType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer }, children);
             }
 
             public void Visit(UnionType type)
@@ -569,29 +764,107 @@ namespace Apache.Arrow
                     _ => throw new InvalidOperationException("TODO"),
                 };
 
-                CheckData(type, bufferCount);
-                List<ArrayData> children = new List<ArrayData>(type.Fields.Count);
-
-                for (int i = 0; i < type.Fields.Count; i++)
+                foreach (ArrayData arrayData in _arrayDataList)
                 {
-                    // For dense mode, the offsets aren't adjusted so are into the non-sliced child arrays
-                    var fieldChildren = type.Mode == UnionMode.Sparse
-                        ? SelectSlicedChildren(i)
-                        : SelectChildren(i);
-                    children.Add(Concatenate(fieldChildren, _allocator));
+                    arrayData.EnsureDataType(type.TypeId);
                 }
+
+                CheckUnionCompatibility(type);
+                foreach (ArrayData arrayData in _arrayDataList)
+                {
+                    arrayData.EnsureBufferCount(bufferCount);
+                }
+
+                // For non-empty dense inputs, offsets aren't adjusted so they reference the unsliced child arrays.
+                // Empty dense inputs still pass zero-length child slices so unused backing children aren't merged.
+                Func<int, List<ArrayData>> selectChildren = type.Mode == UnionMode.Sparse
+                    ? SelectSlicedChildren
+                    : SelectChildren;
+                var children = ConcatenateFieldChildren(type.Fields.Count, selectChildren);
 
                 ArrowBuffer[] buffers = new ArrowBuffer[bufferCount];
-                buffers[0] = ConcatenateUnionTypeBuffer();
-                if (bufferCount > 1)
+                try
                 {
-                    buffers[1] = ConcatenateUnionOffsetBuffer();
+                    buffers[0] = ConcatenateUnionTypeBuffer();
+                    if (bufferCount > 1)
+                    {
+                        buffers[1] = ConcatenateUnionOffsetBuffer();
+                    }
+                }
+                catch
+                {
+                    buffers[0].Dispose();
+                    DisposeAll(children);
+                    throw;
                 }
 
-                Result = new ArrayData(type, _totalLength, _totalNullCount, 0, buffers, children);
+                Field[] updatedFields = ResolveFields(type.Fields, children);
+                UnionType resultType = updatedFields == null ? type : new UnionType(updatedFields, type.TypeIds, type.Mode);
+
+                Result = new ArrayData(resultType, _totalLength, _totalNullCount, 0, buffers, children);
             }
 
-            public void Visit(MapType type) => ConcatenateLists(type.UnsortedKey()); /* Can't tell if the output is still sorted */
+            public void Visit(MapType type)
+            {
+                CheckData(type, 2);
+                CheckMapCompatibility(type);
+
+                List<ArrayData> slicedEntries = SliceListChildren();
+                var keyChildren = new List<ArrayData>(_arrayDataList.Count);
+                var valueChildren = new List<ArrayData>(_arrayDataList.Count);
+                int entriesTotalLength = 0;
+                int entriesTotalNullCount = 0;
+                foreach (ArrayData entries in slicedEntries)
+                {
+                    entriesTotalLength += entries.Length;
+                    entriesTotalNullCount += entries.GetNullCount();
+                    keyChildren.Add(SliceChild(entries, 0));
+                    valueChildren.Add(SliceChild(entries, 1));
+                }
+
+                ArrayData combinedKeys = Concatenate(keyChildren, _allocator);
+                ArrayData combinedValues = null;
+                ArrowBuffer entriesValidityBuffer = ArrowBuffer.Empty;
+                ArrowBuffer validityBuffer = ArrowBuffer.Empty;
+                ArrowBuffer offsetBuffer;
+                try
+                {
+                    combinedValues = Concatenate(valueChildren, _allocator);
+                    entriesValidityBuffer = ConcatenateValidityBuffer(slicedEntries, entriesTotalLength, entriesTotalNullCount);
+                    validityBuffer = ConcatenateValidityBuffer();
+                    offsetBuffer = ConcatenateOffsetBuffer();
+                }
+                catch
+                {
+                    validityBuffer.Dispose();
+                    entriesValidityBuffer.Dispose();
+                    combinedValues?.Dispose();
+                    combinedKeys.Dispose();
+                    throw;
+                }
+
+                ArrayData[] entryChildren = new[] { combinedKeys, combinedValues };
+                var firstEntriesType = (StructType)_arrayDataList[0].Children[0].DataType;
+                Field[] updatedEntriesFields = ResolveFields(firstEntriesType.Fields, entryChildren);
+                StructType entriesType = updatedEntriesFields == null ? firstEntriesType : new StructType(updatedEntriesFields);
+
+                Field[] updatedMapFields = ResolveFields(type.KeyValueType.Fields, entryChildren);
+                MapType resultType = updatedMapFields == null
+                    ? type.UnsortedKey() /* Can't tell if the output is still sorted */
+                    : new MapType(
+                        WithDataType(
+                            type.Fields[0],
+                            ReferenceEquals(firstEntriesType, type.KeyValueType) ? entriesType : new StructType(updatedMapFields)),
+                        keySorted: false);
+
+                var combinedEntries = new ArrayData(
+                    entriesType, entriesTotalLength, entriesTotalNullCount, 0,
+                    new ArrowBuffer[] { entriesValidityBuffer }, entryChildren);
+
+                Result = new ArrayData(
+                    resultType, _totalLength, _totalNullCount, 0,
+                    new ArrowBuffer[] { validityBuffer, offsetBuffer }, new[] { combinedEntries });
+            }
 
             public void Visit(RunEndEncodedType type)
             {
@@ -637,8 +910,21 @@ namespace Apache.Arrow
                             $"All run-end encoded arrays must have the same values type. Expected <{type.ValuesDataType.TypeId}> but got <{valuesData.DataType.TypeId}>.");
                     }
 
+                    var otherType = (RunEndEncodedType)arrayData.DataType;
+                    if (otherType.RunEndsField.IsNullable != type.RunEndsField.IsNullable)
+                    {
+                        throw new ArgumentException(
+                            $"Cannot concatenate {type.Name} arrays with different run-ends nullability: {FormatNullability(type.RunEndsField.IsNullable)} vs {FormatNullability(otherType.RunEndsField.IsNullable)}");
+                    }
+                    if (otherType.ValuesField.IsNullable != type.ValuesField.IsNullable)
+                    {
+                        throw new ArgumentException(
+                            $"Cannot concatenate {type.Name} arrays with different values nullability: {FormatNullability(type.ValuesField.IsNullable)} vs {FormatNullability(otherType.ValuesField.IsNullable)}");
+                    }
+
                     if (arrayData.Length == 0)
                     {
+                        slicedValues.Add(valuesData.Slice(0, 0));
                         continue;
                     }
 
@@ -698,32 +984,33 @@ namespace Apache.Arrow
                     baseOffset += logicalLength;
                 }
 
-                ArrowBuffer runEndsValueBuffer = runEndsTypeId switch
+                ArrayData valuesResult = Concatenate(slicedValues, _allocator);
+                ArrowBuffer runEndsValueBuffer;
+                try
                 {
-                    ArrowTypeId.Int16 => int16Builder.Build(_allocator),
-                    ArrowTypeId.Int32 => int32Builder.Build(_allocator),
-                    _ => int64Builder.Build(_allocator),
-                };
+                    runEndsValueBuffer = runEndsTypeId switch
+                    {
+                        ArrowTypeId.Int16 => int16Builder.Build(_allocator),
+                        ArrowTypeId.Int32 => int32Builder.Build(_allocator),
+                        _ => int64Builder.Build(_allocator),
+                    };
+                }
+                catch
+                {
+                    valuesResult.Dispose();
+                    throw;
+                }
 
                 ArrayData runEndsResult = new ArrayData(
                     type.RunEndsDataType, physicalRunCount, 0, 0,
                     new[] { ArrowBuffer.Empty, runEndsValueBuffer });
 
-                ArrayData valuesResult;
-                if (slicedValues.Count == 0)
-                {
-                    // All inputs were empty. Reuse the first input's values child sliced to length
-                    // 0 so we get a valid ArrayData with the correct buffer/child layout for the
-                    // values type, regardless of what that type is.
-                    valuesResult = _arrayDataList[0].Children[1].SliceShared(0, 0);
-                }
-                else
-                {
-                    valuesResult = Concatenate(slicedValues, _allocator);
-                }
+                RunEndEncodedType resultType = ReferenceEquals(valuesResult.DataType, type.ValuesDataType)
+                    ? type
+                    : new RunEndEncodedType(type.RunEndsField, WithDataType(type.ValuesField, valuesResult.DataType));
 
                 Result = new ArrayData(
-                    type, _totalLength, 0, 0,
+                    resultType, _totalLength, 0, 0,
                     System.Array.Empty<ArrowBuffer>(),
                     new[] { runEndsResult, valuesResult });
             }
@@ -955,6 +1242,161 @@ namespace Apache.Arrow
                 }
             }
 
+            private void CheckListChildCompatibility(NestedType firstType)
+            {
+                bool firstNullable = firstType.Fields[0].IsNullable;
+                for (int i = 0; i < _arrayDataList.Count; i++)
+                {
+                    ArrayData arrayData = _arrayDataList[i];
+                    if (arrayData.Children == null || arrayData.Children.Length == 0 || arrayData.Children[0] == null)
+                    {
+                        throw new InvalidOperationException("Nested array data must contain child data.");
+                    }
+
+                    if (i > 0)
+                    {
+                        bool otherNullable = ((NestedType)arrayData.DataType).Fields[0].IsNullable;
+                        if (otherNullable != firstNullable)
+                        {
+                            throw new ArgumentException(
+                                $"Cannot concatenate {firstType.Name} arrays with different item nullability: {FormatNullability(firstNullable)} vs {FormatNullability(otherNullable)}");
+                        }
+                    }
+                }
+            }
+
+            private void CheckStructCompatibility(StructType firstType)
+            {
+                for (int i = 1; i < _arrayDataList.Count; i++)
+                {
+                    var otherType = (StructType)_arrayDataList[i].DataType;
+                    CheckFieldsCompatibility("Struct", firstType.Fields, otherType.Fields);
+                }
+            }
+
+            private void CheckUnionCompatibility(UnionType firstType)
+            {
+                for (int i = 1; i < _arrayDataList.Count; i++)
+                {
+                    var otherType = (UnionType)_arrayDataList[i].DataType;
+                    if (otherType.Mode != firstType.Mode)
+                    {
+                        throw new ArgumentException(
+                            $"Cannot concatenate Union arrays with different modes: {firstType.Mode} vs {otherType.Mode}");
+                    }
+
+                    CheckFieldsCompatibility("Union", firstType.Fields, otherType.Fields);
+
+                    if (otherType.TypeIds.Length != firstType.TypeIds.Length)
+                    {
+                        throw new ArgumentException(
+                            $"Cannot concatenate Union arrays with different type id counts: {firstType.TypeIds.Length} vs {otherType.TypeIds.Length}");
+                    }
+
+                    for (int t = 0; t < firstType.TypeIds.Length; t++)
+                    {
+                        if (otherType.TypeIds[t] != firstType.TypeIds[t])
+                        {
+                            throw new ArgumentException(
+                                $"Cannot concatenate Union arrays with different type ids: index {t}: {firstType.TypeIds[t]} vs {otherType.TypeIds[t]}");
+                        }
+                    }
+                }
+            }
+
+            private void CheckMapCompatibility(MapType firstType)
+            {
+                for (int i = 0; i < _arrayDataList.Count; i++)
+                {
+                    ArrayData arrayData = _arrayDataList[i];
+                    if (arrayData.Children == null || arrayData.Children.Length == 0 || arrayData.Children[0] == null)
+                    {
+                        throw new InvalidOperationException("Nested array data must contain child data.");
+                    }
+
+                    ArrayData entries = arrayData.Children[0];
+                    entries.EnsureDataType(ArrowTypeId.Struct);
+                    entries.EnsureBufferCount(1);
+
+                    var entriesType = (StructType)entries.DataType;
+                    if (entriesType.Fields.Count != 2 || entries.Children == null || entries.Children.Length != 2)
+                    {
+                        throw new ArgumentException(
+                            $"Map entries struct must have 2 fields, but got {entriesType.Fields.Count}.");
+                    }
+
+                    if (i > 0)
+                    {
+                        var otherType = (MapType)arrayData.DataType;
+                        if (otherType.Fields[0].IsNullable != firstType.Fields[0].IsNullable)
+                        {
+                            throw new ArgumentException(
+                                $"Cannot concatenate map arrays with different entries nullability: {FormatNullability(firstType.Fields[0].IsNullable)} vs {FormatNullability(otherType.Fields[0].IsNullable)}");
+                        }
+                        if (otherType.KeyField.IsNullable != firstType.KeyField.IsNullable)
+                        {
+                            throw new ArgumentException(
+                                $"Cannot concatenate map arrays with different key nullability: {FormatNullability(firstType.KeyField.IsNullable)} vs {FormatNullability(otherType.KeyField.IsNullable)}");
+                        }
+                        if (otherType.ValueField.IsNullable != firstType.ValueField.IsNullable)
+                        {
+                            throw new ArgumentException(
+                                $"Cannot concatenate map arrays with different value nullability: {FormatNullability(firstType.ValueField.IsNullable)} vs {FormatNullability(otherType.ValueField.IsNullable)}");
+                        }
+                    }
+                }
+            }
+
+            private static void CheckFieldsCompatibility(string typeName, IReadOnlyList<Field> firstFields, IReadOnlyList<Field> otherFields)
+            {
+                if (otherFields.Count != firstFields.Count)
+                {
+                    throw new ArgumentException(
+                        $"Cannot concatenate {typeName} arrays with different field counts: {firstFields.Count} vs {otherFields.Count}");
+                }
+
+                for (int f = 0; f < firstFields.Count; f++)
+                {
+                    Field firstField = firstFields[f];
+                    Field otherField = otherFields[f];
+                    if (otherField.Name != firstField.Name)
+                    {
+                        throw new ArgumentException(
+                            $"Cannot concatenate {typeName} arrays with different field names: field {f}: {firstField.Name} vs {otherField.Name}");
+                    }
+                    if (otherField.IsNullable != firstField.IsNullable)
+                    {
+                        throw new ArgumentException(
+                            $"Cannot concatenate {typeName} arrays with different field nullability: field {f}: {FormatNullability(firstField.IsNullable)} vs {FormatNullability(otherField.IsNullable)}");
+                    }
+                }
+            }
+
+            private static string FormatNullability(bool isNullable) => isNullable ? "nullable" : "non-nullable";
+
+            private static Field WithDataType(Field field, IArrowType dataType) =>
+                ReferenceEquals(field.DataType, dataType)
+                    ? field
+                    : new Field(field.Name, dataType, field.IsNullable, field.Metadata, copyCollections: false);
+
+            private static Field[] ResolveFields(IReadOnlyList<Field> fields, IReadOnlyList<ArrayData> children)
+            {
+                for (int i = 0; i < fields.Count; i++)
+                {
+                    if (!ReferenceEquals(children[i].DataType, fields[i].DataType))
+                    {
+                        var updated = new Field[fields.Count];
+                        for (int j = 0; j < fields.Count; j++)
+                        {
+                            updated[j] = WithDataType(fields[j], children[j].DataType);
+                        }
+                        return updated;
+                    }
+                }
+
+                return null;
+            }
+
             private void ConcatenateVariableBinaryArrayData(IArrowType type)
             {
                 CheckData(type, 3);
@@ -992,21 +1434,45 @@ namespace Apache.Arrow
                 Result = new ArrayData(type, _totalLength, _totalNullCount, 0, buffers);
             }
 
-            private void ConcatenateLists(NestedType type)
+            private void ConcatenateLists(ListType type)
             {
                 CheckData(type, 2);
-                ArrowBuffer validityBuffer = ConcatenateValidityBuffer();
-                ArrowBuffer offsetBuffer = ConcatenateOffsetBuffer();
+                CheckListChildCompatibility(type);
 
+                ArrayData combinedChild = Concatenate(SliceListChildren(), _allocator);
+                ArrowBuffer validityBuffer = ArrowBuffer.Empty;
+                ArrowBuffer offsetBuffer;
+                try
+                {
+                    validityBuffer = ConcatenateValidityBuffer();
+                    offsetBuffer = ConcatenateOffsetBuffer();
+                }
+                catch
+                {
+                    validityBuffer.Dispose();
+                    combinedChild.Dispose();
+                    throw;
+                }
+
+                ListType resultType = ReferenceEquals(combinedChild.DataType, type.ValueDataType)
+                    ? type
+                    : new ListType(WithDataType(type.ValueField, combinedChild.DataType));
+
+                Result = new ArrayData(resultType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer }, new[] { combinedChild });
+            }
+
+            private List<ArrayData> SliceListChildren()
+            {
                 var children = new List<ArrayData>(_arrayDataList.Count);
                 foreach (ArrayData arrayData in _arrayDataList)
                 {
+                    var child = arrayData.Children[0];
                     if (arrayData.Length == 0)
                     {
+                        children.Add(child.Slice(0, 0));
                         continue;
                     }
 
-                    var child = arrayData.Children[0];
                     ReadOnlySpan<int> offsets = arrayData.Buffers[1].Span.CastTo<int>().Slice(arrayData.Offset, arrayData.Length + 1);
                     var firstOffset = offsets[0];
                     var lastOffset = offsets[arrayData.Length];
@@ -1018,9 +1484,34 @@ namespace Apache.Arrow
                     children.Add(child);
                 }
 
-                ArrayData combinedChild = ConcatenateChildrenOrEmpty(children);
+                return children;
+            }
 
-                Result = new ArrayData(type, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer }, new[] { combinedChild });
+            private List<ArrayData> ConcatenateFieldChildren(int fieldCount, Func<int, List<ArrayData>> selectChildren)
+            {
+                var children = new List<ArrayData>(fieldCount);
+                try
+                {
+                    for (int i = 0; i < fieldCount; i++)
+                    {
+                        children.Add(Concatenate(selectChildren(i), _allocator));
+                    }
+                }
+                catch
+                {
+                    DisposeAll(children);
+                    throw;
+                }
+
+                return children;
+            }
+
+            private static void DisposeAll(List<ArrayData> list)
+            {
+                foreach (ArrayData item in list)
+                {
+                    item.Dispose();
+                }
             }
 
             private void ConcatenateLargeVariableBinaryArrayData(IArrowType type)
@@ -1036,18 +1527,18 @@ namespace Apache.Arrow
             private void ConcatenateLargeLists(LargeListType type)
             {
                 CheckData(type, 2);
-                ArrowBuffer validityBuffer = ConcatenateValidityBuffer();
-                ArrowBuffer offsetBuffer = ConcatenateLargeOffsetBuffer();
+                CheckListChildCompatibility(type);
 
                 var children = new List<ArrayData>(_arrayDataList.Count);
                 foreach (ArrayData arrayData in _arrayDataList)
                 {
+                    var child = arrayData.Children[0];
                     if (arrayData.Length == 0)
                     {
+                        children.Add(child.Slice(0, 0));
                         continue;
                     }
 
-                    var child = arrayData.Children[0];
                     ReadOnlySpan<long> offsets = arrayData.Buffers[1].Span.CastTo<long>().Slice(arrayData.Offset, arrayData.Length + 1);
                     var firstOffset = offsets[0];
                     var lastOffset = offsets[arrayData.Length];
@@ -1059,29 +1550,26 @@ namespace Apache.Arrow
                     children.Add(child);
                 }
 
-                ArrayData combinedChild = ConcatenateChildrenOrEmpty(children);
-
-                Result = new ArrayData(type, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer }, new[] { combinedChild });
-            }
-
-            private ArrayData ConcatenateChildrenOrEmpty(List<ArrayData> children)
-            {
-                if (children.Count > 0)
+                ArrayData combinedChild = Concatenate(children, _allocator);
+                ArrowBuffer validityBuffer = ArrowBuffer.Empty;
+                ArrowBuffer offsetBuffer;
+                try
                 {
-                    return Concatenate(children, _allocator);
+                    validityBuffer = ConcatenateValidityBuffer();
+                    offsetBuffer = ConcatenateLargeOffsetBuffer();
+                }
+                catch
+                {
+                    validityBuffer.Dispose();
+                    combinedChild.Dispose();
+                    throw;
                 }
 
-                foreach (ArrayData arrayData in _arrayDataList)
-                {
-                    if (arrayData.Children?.Length > 0 && arrayData.Children[0] != null)
-                    {
-                        // All parent arrays are empty, but the nested array still needs a real
-                        // zero-length child to preserve Arrow's structural invariant.
-                        return arrayData.Children[0].SliceShared(0, 0);
-                    }
-                }
+                LargeListType resultType = ReferenceEquals(combinedChild.DataType, type.ValueDataType)
+                    ? type
+                    : new LargeListType(WithDataType(type.ValueField, combinedChild.DataType));
 
-                throw new InvalidOperationException("Nested array data must contain child data.");
+                Result = new ArrayData(resultType, _totalLength, _totalNullCount, 0, new ArrowBuffer[] { validityBuffer, offsetBuffer }, new[] { combinedChild });
             }
 
             private IMemoryOwner<byte> AllocateBuffer(int byteLength, out Span<byte> destination)
@@ -1093,9 +1581,12 @@ namespace Apache.Arrow
                 return owner;
             }
 
-            private IMemoryOwner<byte> AllocateBitmap(out Span<byte> destination)
+            private IMemoryOwner<byte> AllocateBitmap(out Span<byte> destination) =>
+                AllocateBitmap(_totalLength, out destination);
+
+            private IMemoryOwner<byte> AllocateBitmap(int bitLength, out Span<byte> destination)
             {
-                IMemoryOwner<byte> owner = AllocateBuffer(BitUtility.ByteCount(_totalLength), out destination);
+                IMemoryOwner<byte> owner = AllocateBuffer(BitUtility.ByteCount(bitLength), out destination);
                 if (destination.Length > 0)
                 {
                     // Bits are copied one range at a time, which leaves the bits past the end untouched
@@ -1194,18 +1685,21 @@ namespace Apache.Arrow
                 return BuildBuffer(owner, byteLength);
             }
 
-            private ArrowBuffer ConcatenateValidityBuffer()
+            private ArrowBuffer ConcatenateValidityBuffer() =>
+                ConcatenateValidityBuffer(_arrayDataList, _totalLength, _totalNullCount);
+
+            private ArrowBuffer ConcatenateValidityBuffer(IReadOnlyList<ArrayData> arrayDataList, int totalLength, int totalNullCount)
             {
-                if (_totalNullCount == 0)
+                if (totalNullCount == 0)
                 {
                     return ArrowBuffer.Empty;
                 }
 
-                IMemoryOwner<byte> owner = AllocateBitmap(out Span<byte> destination);
+                IMemoryOwner<byte> owner = AllocateBitmap(totalLength, out Span<byte> destination);
                 try
                 {
                     int position = 0;
-                    foreach (ArrayData arrayData in _arrayDataList)
+                    foreach (ArrayData arrayData in arrayDataList)
                     {
                         int length = arrayData.Length;
                         int offset = arrayData.Offset;
@@ -1274,6 +1768,11 @@ namespace Apache.Arrow
                     int position = 0;
                     foreach (ArrayData arrayData in _arrayDataList)
                     {
+                        if (arrayData.Length == 0)
+                        {
+                            continue;
+                        }
+
                         int length = arrayData.Length * typeByteWidth;
                         int offset = arrayData.Offset * typeByteWidth;
 
@@ -1427,6 +1926,11 @@ namespace Apache.Arrow
                     int position = 0;
                     foreach (ArrayData arrayData in _arrayDataList)
                     {
+                        if (arrayData.Length == 0)
+                        {
+                            continue;
+                        }
+
                         arrayData.Buffers[0].Span.Slice(arrayData.Offset, arrayData.Length).CopyTo(destination.Slice(position));
                         position += arrayData.Length;
                     }
@@ -1453,6 +1957,11 @@ namespace Apache.Arrow
 
                     foreach (ArrayData arrayData in _arrayDataList)
                     {
+                        if (arrayData.Length == 0)
+                        {
+                            continue;
+                        }
+
                         ReadOnlySpan<byte> typeSpan = arrayData.Buffers[0].Span.Slice(arrayData.Offset, arrayData.Length);
                         ReadOnlySpan<int> offsetSpan = arrayData.Buffers[1].Span.CastTo<int>().Slice(arrayData.Offset, arrayData.Length);
                         for (int i = 0; i < arrayData.Length; ++i)
@@ -1485,7 +1994,8 @@ namespace Apache.Arrow
 
                 foreach (ArrayData arrayData in _arrayDataList)
                 {
-                    children.Add(arrayData.Children[index]);
+                    ArrayData child = arrayData.Children[index];
+                    children.Add(arrayData.Length == 0 ? child.Slice(0, 0) : child);
                 }
 
                 return children;
@@ -1497,18 +2007,26 @@ namespace Apache.Arrow
 
                 foreach (ArrayData arrayData in _arrayDataList)
                 {
-                    var offset = arrayData.Offset;
-                    var length = arrayData.Length;
-                    var child = arrayData.Children[index];
-                    if (offset != 0 || child.Length != length)
-                    {
-                        child = child.Slice(offset, length);
-                    }
-
-                    children.Add(child);
+                    children.Add(SliceChild(arrayData, index));
                 }
 
                 return children;
+            }
+
+            private static ArrayData SliceChild(ArrayData arrayData, int index)
+            {
+                ArrayData child = arrayData.Children[index];
+                if (arrayData.Length == 0)
+                {
+                    return child.Slice(0, 0);
+                }
+
+                if (arrayData.Offset != 0 || child.Length != arrayData.Length)
+                {
+                    return child.Slice(arrayData.Offset, arrayData.Length);
+                }
+
+                return child;
             }
         }
     }
