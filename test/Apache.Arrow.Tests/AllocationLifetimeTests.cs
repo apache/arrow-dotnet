@@ -16,12 +16,15 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Apache.Arrow.C;
+using Apache.Arrow.Ipc;
 using Apache.Arrow.Memory;
+using Apache.Arrow.Types;
 using Xunit;
 
 namespace Apache.Arrow.Tests
@@ -182,6 +185,22 @@ namespace Apache.Arrow.Tests
             Assert.All(allocator.Owners, owner => Assert.Equal(expectReleased, owner.IsDisposed));
         }
 
+        [Theory]
+        [InlineData(AllocationLifetime.CallerOwned, false)]
+        [InlineData(AllocationLifetime.Finalized, true)]
+        public void DictionaryMessageBodiesUseTheReadersLifetime(AllocationLifetime lifetime, bool expectReleased)
+        {
+            byte[] stream = WriteDictionaryStream();
+            var allocator = new TrackingAllocator(lifetime);
+
+            AbandonReadBatch(stream, allocator);
+            CollectAndFinalize();
+
+            // The reader allocates the dictionary message's body, then the record batch's.
+            Assert.Equal(2, allocator.Owners.Count);
+            Assert.Equal(expectReleased, allocator.Owners[0].IsDisposed);
+        }
+
         [Fact]
         public void BuildersDisposeCallerOwnedMemoryWithTheArray()
         {
@@ -269,6 +288,34 @@ namespace Apache.Arrow.Tests
             using var second = new Int32Array.Builder().AppendRange(Enumerable.Range(10, 10)).Build();
 
             ArrowArrayConcatenator.Concatenate(new IArrowArray[] { first, second }, allocator);
+        }
+
+        /// <summary>
+        /// An uncompressed stream with one batch of a dictionary-encoded string column, so the
+        /// dictionary's buffers are views of its message body.
+        /// </summary>
+        private static byte[] WriteDictionaryStream()
+        {
+            var type = new DictionaryType(Int32Type.Default, StringType.Default, false);
+            var schema = new Schema.Builder().Field(f => f.Name("d").DataType(type).Nullable(false)).Build();
+            using StringArray dictionary = new StringArray.Builder().Append("a").Append("b").Build();
+            using Int32Array indices = new Int32Array.Builder().Append(0).Append(1).Append(0).Build();
+            var batch = new RecordBatch(schema, new IArrowArray[] { new DictionaryArray(type, indices, dictionary) }, 3);
+
+            var stream = new MemoryStream();
+            using (var writer = new ArrowStreamWriter(stream, schema, leaveOpen: true))
+            {
+                writer.WriteRecordBatch(batch);
+                writer.WriteEnd();
+            }
+            return stream.ToArray();
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void AbandonReadBatch(byte[] stream, MemoryAllocator allocator)
+        {
+            var reader = new ArrowStreamReader(new MemoryStream(stream), allocator);
+            reader.ReadNextRecordBatch();
         }
 
         private static void CollectAndFinalize()
