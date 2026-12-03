@@ -476,8 +476,7 @@ namespace Apache.Arrow.Ipc
 
         /// <summary>
         /// Releases the buffers of a field whose batch could not be read, and of its children.
-        /// Unlike <see cref="ArrayData.Dispose"/>, this leaves dictionaries alone: they belong to
-        /// <see cref="DictionaryMemo"/> and are shared with batches already read.
+        /// Dictionaries are left to the reader's <see cref="DictionaryMemo"/>.
         /// </summary>
         private static void ReleasePartiallyRead(ArrayData array)
         {
