@@ -33,6 +33,14 @@ namespace Apache.Arrow
             _memory = data;
         }
 
+        // Not used by Arrow itself: internal callers state a lifetime explicitly. It is kept because
+        // applications call it through reflection, from before the public constructor below existed;
+        // it keeps the behaviour it always had.
+        internal ArrowBuffer(IMemoryOwner<byte> memoryOwner)
+            : this(memoryOwner, AllocationLifetime.Finalized)
+        {
+        }
+
         /// <summary>
         /// Creates a buffer that takes ownership of <paramref name="memoryOwner"/>, without copying
         /// its memory.

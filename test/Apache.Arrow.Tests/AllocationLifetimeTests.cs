@@ -17,6 +17,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Apache.Arrow.C;
@@ -114,6 +115,21 @@ namespace Apache.Arrow.Tests
             CollectAndFinalize();
 
             Assert.Equal(expectReleased, owner.IsDisposed);
+        }
+
+        /// <summary>
+        /// Applications call the internal single-argument constructor through reflection, so it
+        /// must keep existing, and keep its historical (finalized) behaviour.
+        /// </summary>
+        [Fact]
+        public void InternalConstructorRemainsAvailableThroughReflection()
+        {
+            var owner = new TrackingOwner(64);
+
+            AbandonThroughReflection(owner);
+            CollectAndFinalize();
+
+            Assert.True(owner.IsDisposed);
         }
 
         [Theory]
@@ -227,6 +243,17 @@ namespace Apache.Arrow.Tests
                 buffer.Retain();
                 buffer.Dispose();
             }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void AbandonThroughReflection(TrackingOwner owner)
+        {
+            ConstructorInfo constructor = typeof(ArrowBuffer).GetConstructor(
+                BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(IMemoryOwner<byte>) }, null);
+            Assert.NotNull(constructor);
+
+            var buffer = (ArrowBuffer)constructor.Invoke(new object[] { owner });
+            Assert.Equal(64, buffer.Length);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
