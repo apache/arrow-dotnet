@@ -107,9 +107,10 @@ namespace Apache.Arrow.Tests
 
             batches[Batches - 1].Dispose();
 
-            // What remains is the dictionary message's body, which nothing owns: it is reclaimed by
-            // finalization, as before. Everything the dictionary itself allocated has been released.
-            Assert.Equal(1, allocator.Rented);
+            // What can remain is the dictionary message's body, which nothing owns: it is reclaimed
+            // by finalization, as before, and may already have been. Everything the dictionary
+            // itself allocated has been released.
+            Assert.InRange(allocator.Rented, 0, 1);
         }
 
         // DictionaryMemo directly, for cases ArrowStreamWriter can't write. DictionaryReferencePythonTests
@@ -208,6 +209,8 @@ namespace Apache.Arrow.Tests
                 .AppendRange(Enumerable.Range(0, Rows).Select(i => i % 10)).Build();
             var batch = new RecordBatch(schema, new IArrowArray[] { new DictionaryArray(type, indices, dictionary) }, Rows);
 
+            // The factory compresses with Deflate whatever codec type is requested; the type only
+            // has to be one that the writer marks as compressed.
             var options = compressed
                 ? new IpcOptions { CompressionCodec = CompressionCodecType.Zstd, CompressionCodecFactory = new DeflateCodecFactory() }
                 : new IpcOptions();

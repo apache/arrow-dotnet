@@ -67,10 +67,10 @@ namespace Apache.Arrow.Tests
                 batch.Dispose();
             }
 
-            // What remains are the bodies of the three dictionary messages, which nothing owns:
-            // they are reclaimed by finalization, as before. The dictionary built by combining
-            // the first dictionary with its delta has been released.
-            Assert.Equal(3, allocator.Rented);
+            // What can remain are the bodies of the three dictionary messages, which nothing owns:
+            // they are reclaimed by finalization, as before, and may already have been. The
+            // dictionary built by combining the first dictionary with its delta has been released.
+            Assert.InRange(allocator.Rented, 0, 3);
         }
 
         private static byte[] WriteStream()
