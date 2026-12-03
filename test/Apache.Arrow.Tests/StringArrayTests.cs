@@ -13,6 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Xunit;
@@ -180,6 +181,40 @@ namespace Apache.Arrow.Tests
                 Assert.Equal("héllø", slice.GetString(0, Encoding.Unicode));
                 Assert.Null(slice.GetString(1, Encoding.Unicode));
                 Assert.Equal(string.Empty, slice.GetString(2, Encoding.Unicode));
+            }
+
+            [Theory]
+            [InlineData(0, 6)]
+            [InlineData(4, 6)]
+            [InlineData(-1, 2)]
+            [InlineData(3, 1)]
+            public void ChecksOffsetsLikeGetBytes(int start, int end)
+            {
+                // Arrange
+                // The value buffer is exactly 5 bytes long; builders pad their buffers,
+                // so construct the array directly.
+                var array = new StringArray(1,
+                    new ArrowBuffer(System.Runtime.InteropServices.MemoryMarshal.AsBytes(new[] { start, end }).ToArray()),
+                    new ArrowBuffer(Encoding.UTF8.GetBytes("value")),
+                    ArrowBuffer.Empty);
+
+                // Act / Assert
+                Assert.Throws<ArgumentOutOfRangeException>(() => array.GetBytes(0).Length);
+                Assert.Throws<ArgumentOutOfRangeException>(() => array.GetString(0));
+            }
+
+            [Fact]
+            public void ReturnsValueAtEndOfBuffer()
+            {
+                // Arrange
+                var array = new StringArray(2,
+                    new ArrowBuffer(System.Runtime.InteropServices.MemoryMarshal.AsBytes(new[] { 0, 3, 5 }).ToArray()),
+                    new ArrowBuffer(Encoding.UTF8.GetBytes("value")),
+                    ArrowBuffer.Empty);
+
+                // Act / Assert
+                Assert.Equal("val", array.GetString(0));
+                Assert.Equal("ue", array.GetString(1));
             }
         }
 
