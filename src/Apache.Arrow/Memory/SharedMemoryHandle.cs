@@ -21,7 +21,7 @@ namespace Apache.Arrow.Memory
     internal sealed class SharedMemoryHandle : IMemoryOwner<byte>
     {
         private SharedMemoryOwner _owner;
-        private readonly Memory<byte> _memory;
+        private Memory<byte> _memory;
         private readonly int _start;
 
         public SharedMemoryHandle(SharedMemoryOwner owner)
@@ -78,6 +78,8 @@ namespace Apache.Arrow.Memory
         {
             _owner?.Release();
             _owner = null;
+            // Don't keep the memory reachable once it's released
+            _memory = default;
         }
     }
 }
