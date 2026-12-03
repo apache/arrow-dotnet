@@ -33,7 +33,7 @@ namespace Apache.Arrow
             _memory = data;
         }
 
-        internal ArrowBuffer(IMemoryOwner<byte> memoryOwner)
+        public ArrowBuffer(IMemoryOwner<byte> memoryOwner)
         {
             _handle = new SharedMemoryHandle(new SharedMemoryOwner(memoryOwner));
             _memory = Memory<byte>.Empty;
