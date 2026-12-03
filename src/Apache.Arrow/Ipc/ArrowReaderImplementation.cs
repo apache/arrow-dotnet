@@ -279,10 +279,10 @@ namespace Apache.Arrow.Ipc
             catch
             {
                 // Fields already read can hold decompressed buffers, which nothing else owns yet.
-                ReleasePartiallyRead(pending);
+                pending?.Dispose();
                 foreach (IArrowArray array in arrays)
                 {
-                    ReleasePartiallyRead(array.Data);
+                    array.Dispose();
                 }
                 throw;
             }
@@ -463,33 +463,18 @@ namespace Apache.Arrow.Ipc
             return children;
         }
 
+        /// <summary>
+        /// Releases fields, or children of a field, whose batch could not be read.
+        /// </summary>
         private static void ReleasePartiallyRead(ArrayData[] arrays)
         {
             if (arrays != null)
             {
                 foreach (ArrayData array in arrays)
                 {
-                    ReleasePartiallyRead(array);
+                    array?.Dispose();
                 }
             }
-        }
-
-        /// <summary>
-        /// Releases the buffers of a field whose batch could not be read, and of its children.
-        /// Dictionaries are left to the reader's <see cref="DictionaryMemo"/>.
-        /// </summary>
-        private static void ReleasePartiallyRead(ArrayData array)
-        {
-            if (array == null)
-            {
-                return;
-            }
-
-            foreach (ArrowBuffer buffer in array.Buffers)
-            {
-                buffer.Dispose();
-            }
-            ReleasePartiallyRead(array.Children);
         }
 
         private ArrowBuffer BuildArrowBuffer(ByteBuffer bodyData, Flatbuf.Buffer buffer, IBufferCreator bufferCreator)

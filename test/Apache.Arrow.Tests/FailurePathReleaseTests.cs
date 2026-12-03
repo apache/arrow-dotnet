@@ -152,6 +152,46 @@ namespace Apache.Arrow.Tests
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
+        public async Task ABatchThatFailsAfterItsDictionaryColumnReleasesItsDictionaryReference(bool async)
+        {
+            byte[] stream = WriteDictionaryBatches();
+
+            // Fail on the first batch's last decompression, which is in "a", after "d" and its
+            // reference to the dictionary have been read.
+            int failOnCall;
+            var counter = new DeflateCodecFactory();
+            using (var reader = new ArrowStreamReader(new MemoryStream(stream), new TestMemoryAllocator(), counter, leaveOpen: false))
+            using (reader.ReadNextRecordBatch())
+            {
+                failOnCall = counter.DecompressCalls;
+            }
+
+            var allocator = new TestMemoryAllocator();
+            var codecs = new DeflateCodecFactory { FailOnDecompressCall = failOnCall };
+
+            using (var reader = new ArrowStreamReader(new MemoryStream(stream), allocator, codecs, leaveOpen: false))
+            {
+                await Assert.ThrowsAsync<InvalidDataException>(() => ReadAsync(reader, async));
+                Assert.Equal(failOnCall, codecs.DecompressCalls);
+
+                using RecordBatch batch = await ReadAsync(reader, async);
+                var column = (DictionaryArray)batch.Column(0);
+                var dictionary = (StringArray)column.Dictionary;
+                var indices = (Int32Array)column.Indices;
+                Assert.Equal(
+                    Enumerable.Range(0, Rows).Select(i => "value " + (i % 7)),
+                    Enumerable.Range(0, Rows).Select(i => dictionary.GetString(indices.GetValue(i).Value)));
+            }
+
+            // What remains is the dictionary message's body, which nothing owns; TestMemoryAllocator's
+            // memory has no finalizer, so it is never reclaimed here. Everything else, including the
+            // dictionary and the failed batch's reference to it, has been released.
+            Assert.Equal(1, allocator.Rented);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
         public async Task ReadingReleasesTheBodyOfATruncatedStream(bool async)
         {
             byte[] stream = WriteBatch(compress: false);
@@ -280,6 +320,34 @@ namespace Apache.Arrow.Tests
             using (RecordBatch batch = CreateBatch())
             using (var writer = new ArrowStreamWriter(stream, batch.Schema, leaveOpen: true, compress ? CompressedOptions() : new IpcOptions()))
             {
+                writer.WriteRecordBatch(batch);
+                writer.WriteEnd();
+            }
+            return stream.ToArray();
+        }
+
+        /// <summary>
+        /// Two compressed batches, each with a dictionary-encoded string column "d" followed by an
+        /// Int32 column "a", sharing one dictionary.
+        /// </summary>
+        private static byte[] WriteDictionaryBatches()
+        {
+            var type = new DictionaryType(Int32Type.Default, StringType.Default, false);
+            var schema = new Schema.Builder()
+                .Field(f => f.Name("d").DataType(type).Nullable(false))
+                .Field(f => f.Name("a").DataType(Int32Type.Default).Nullable(false))
+                .Build();
+            using StringArray dictionary = new StringArray.Builder()
+                .AppendRange(Enumerable.Range(0, 7).Select(i => "value " + i)).Build();
+            using Int32Array indices = new Int32Array.Builder()
+                .AppendRange(Enumerable.Range(0, Rows).Select(i => i % 7)).Build();
+            using Int32Array a = new Int32Array.Builder().AppendRange(Enumerable.Range(0, Rows)).Build();
+            var batch = new RecordBatch(schema, new IArrowArray[] { new DictionaryArray(type, indices, dictionary), a }, Rows);
+
+            var stream = new MemoryStream();
+            using (var writer = new ArrowStreamWriter(stream, schema, leaveOpen: true, CompressedOptions()))
+            {
+                writer.WriteRecordBatch(batch);
                 writer.WriteRecordBatch(batch);
                 writer.WriteEnd();
             }
