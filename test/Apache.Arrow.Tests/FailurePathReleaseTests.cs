@@ -102,6 +102,30 @@ namespace Apache.Arrow.Tests
         }
 
         [Fact]
+        public void ConcatenatingASharedDictionaryKeepsItWhenIndicesFail()
+        {
+            var allocator = new TestMemoryAllocator();
+            var type = new DictionaryType(Int32Type.Default, StringType.Default, false);
+            using StringArray dictionary = new StringArray.Builder().Append("a").Append("b").Build(allocator);
+            int dictionaryAllocations = allocator.Rented;
+            using Int32Array indices = new Int32Array.Builder().Append(0).AppendNull().Append(1).Build();
+            var valid = new ArrayData(type, 3, 1, 0, indices.Data.Buffers, null, dictionary.Data);
+            // It shares the dictionary, so the result keeps a reference to it; its indices buffer is
+            // too short for its length, so shifting the indices fails after that.
+            var malformed = new ArrayData(type, 3, 0, 0,
+                new[] { ArrowBuffer.Empty, new ArrowBuffer(new byte[4]) }, null, dictionary.Data);
+
+            Assert.ThrowsAny<Exception>(() => ArrayDataConcatenator.Concatenate(new[] { valid, malformed }, allocator));
+
+            // The result's reference to the dictionary is released, and the input's is not
+            Assert.Equal(dictionaryAllocations, allocator.Rented);
+            Assert.Equal("b", dictionary.GetString(1));
+
+            dictionary.Dispose();
+            Assert.Equal(0, allocator.Rented);
+        }
+
+        [Fact]
         public void SuccessfulConcatenationKeepsItsBuffers()
         {
             using Int32Array first = new Int32Array.Builder().Append(1).AppendNull().Build();

@@ -116,7 +116,9 @@ namespace Apache.Arrow
 
             // Everything this visitor creates (buffers, references to existing data and nested
             // results) until it is part of Result, so that a failure partway through can release
-            // it. Disposing any of these twice does nothing.
+            // it. The local cleanup in the Visit methods may already have released some of them;
+            // releasing them again does nothing, because a buffer's copies share one handle, which
+            // releases its memory only once.
             private readonly List<IDisposable> _created = new List<IDisposable>();
 
             public ArrayDataConcatenationVisitor(IReadOnlyList<ArrayData> arrayDataList, MemoryAllocator allocator = default)
