@@ -131,8 +131,14 @@ namespace Apache.Arrow.Ipc
         /// Create a record batch or dictionary batch from Flatbuf.Message.
         /// </summary>
         /// <remarks>
+        /// <para>
         /// This method adds data to _dictionaryMemo and returns null when the message type is DictionaryBatch.
-        /// </remarks>>
+        /// </para>
+        /// <para>
+        /// Takes ownership of <paramref name="memoryOwner"/>, the message body: it either passes it
+        /// to the result or releases it, including when the message cannot be read.
+        /// </para>
+        /// </remarks>
         /// <returns>
         /// The record batch when the message type is RecordBatch.
         /// Null when the message type is not RecordBatch.
@@ -140,33 +146,52 @@ namespace Apache.Arrow.Ipc
         protected RecordBatch CreateArrowObjectFromMessage(
             Flatbuf.Message message, ByteBuffer bodyByteBuffer, IMemoryOwner<byte> memoryOwner)
         {
-            switch (message.HeaderType)
+            bool bodyKept = false;
+            try
             {
-                case Flatbuf.MessageHeader.Schema:
-                    // TODO: Read schema and verify equality?
-                    break;
-                case Flatbuf.MessageHeader.DictionaryBatch:
-                    Flatbuf.DictionaryBatch dictionaryBatch = message.Header<Flatbuf.DictionaryBatch>().Value;
-                    ReadDictionaryBatch(message.Version, dictionaryBatch, bodyByteBuffer, memoryOwner);
-                    break;
-                case Flatbuf.MessageHeader.RecordBatch:
-                    Flatbuf.RecordBatch rb = message.Header<Flatbuf.RecordBatch>().Value;
-                    if (rb.Length < 0 || rb.Length > int.MaxValue)
-                    {
-                        throw new InvalidDataException(
-                            $"Cannot read batch. Message body of {rb.Length} rows is out of range.");
-                    }
+                switch (message.HeaderType)
+                {
+                    case Flatbuf.MessageHeader.Schema:
+                        // TODO: Read schema and verify equality?
+                        break;
+                    case Flatbuf.MessageHeader.DictionaryBatch:
+                        Flatbuf.DictionaryBatch dictionaryBatch = message.Header<Flatbuf.DictionaryBatch>().Value;
+                        ReadDictionaryBatch(message.Version, dictionaryBatch, bodyByteBuffer, memoryOwner);
 
-                    List<IArrowArray> arrays = BuildArrays(message.Version, Schema, bodyByteBuffer, rb);
-                    LastBatchCustomMetadata = ReadMessageCustomMetadata(message);
-                    return new RecordBatch(Schema, memoryOwner, arrays, (int)rb.Length);
-                default:
-                    // NOTE: Skip unsupported message type
-                    Debug.WriteLine($"Skipping unsupported message type '{message.HeaderType}'");
-                    break;
+                        // The dictionary's arrays refer to the body, so it must stay alive. Nothing
+                        // owns it, so it is reclaimed only by finalization, as before.
+                        bodyKept = true;
+                        break;
+                    case Flatbuf.MessageHeader.RecordBatch:
+                        Flatbuf.RecordBatch rb = message.Header<Flatbuf.RecordBatch>().Value;
+                        if (rb.Length < 0 || rb.Length > int.MaxValue)
+                        {
+                            throw new InvalidDataException(
+                                $"Cannot read batch. Message body of {rb.Length} rows is out of range.");
+                        }
+
+                        List<IArrowArray> arrays = BuildArrays(message.Version, Schema, bodyByteBuffer, rb);
+                        LastBatchCustomMetadata = ReadMessageCustomMetadata(message);
+                        RecordBatch batch = new RecordBatch(Schema, memoryOwner, arrays, (int)rb.Length);
+                        bodyKept = true;
+                        return batch;
+                    default:
+                        // NOTE: Skip unsupported message type
+                        Debug.WriteLine($"Skipping unsupported message type '{message.HeaderType}'");
+                        break;
+                }
+
+                return null;
             }
-
-            return null;
+            finally
+            {
+                // Release a body that no result refers to: one whose message has no use for it,
+                // or one that could not be read.
+                if (!bodyKept)
+                {
+                    memoryOwner?.Dispose();
+                }
+            }
         }
 
         private static IReadOnlyDictionary<string, string> ReadMessageCustomMetadata(Flatbuf.Message message)
@@ -238,15 +263,29 @@ namespace Apache.Arrow.Ipc
             using var bufferCreator = GetBufferCreator(recordBatchMessage.Compression);
             var recordBatchEnumerator = new RecordBatchEnumerator(in recordBatchMessage);
             int schemaFieldIndex = 0;
-            do
+            ArrayData pending = null;
+            try
             {
-                Field field = schema.GetFieldByIndex(schemaFieldIndex++);
-                Flatbuf.FieldNode fieldNode = recordBatchEnumerator.CurrentNode;
+                do
+                {
+                    Field field = schema.GetFieldByIndex(schemaFieldIndex++);
+                    Flatbuf.FieldNode fieldNode = recordBatchEnumerator.CurrentNode;
 
-                ArrayData arrayData = LoadField(version, ref recordBatchEnumerator, field, in fieldNode, messageBuffer, bufferCreator);
-
-                arrays.Add(ArrowArrayFactory.BuildArray(arrayData));
-            } while (recordBatchEnumerator.MoveNextNode());
+                    pending = LoadField(version, ref recordBatchEnumerator, field, in fieldNode, messageBuffer, bufferCreator);
+                    arrays.Add(ArrowArrayFactory.BuildArray(pending));
+                    pending = null;
+                } while (recordBatchEnumerator.MoveNextNode());
+            }
+            catch
+            {
+                // Fields already read can hold decompressed buffers, which nothing else owns yet.
+                ReleasePartiallyRead(pending);
+                foreach (IArrowArray array in arrays)
+                {
+                    ReleasePartiallyRead(array.Data);
+                }
+                throw;
+            }
 
             return arrays;
         }
@@ -357,24 +396,39 @@ namespace Apache.Arrow.Ipc
             }
 
             ArrowBuffer[] arrowBuff = new ArrowBuffer[buffers];
-            for (int i = 0; i < buffers; i++)
+            ArrayData[] children = null;
+            try
             {
-                arrowBuff[i] = BuildArrowBuffer(bodyData, recordBatchEnumerator.CurrentBuffer, bufferCreator);
-                recordBatchEnumerator.MoveNextBuffer();
+                for (int i = 0; i < buffers; i++)
+                {
+                    arrowBuff[i] = BuildArrowBuffer(bodyData, recordBatchEnumerator.CurrentBuffer, bufferCreator);
+                    recordBatchEnumerator.MoveNextBuffer();
+                }
+
+                children = GetChildren(version, ref recordBatchEnumerator, field, bodyData, bufferCreator);
+
+                IArrowArray dictionary = null;
+                if (storageType.TypeId == ArrowTypeId.Dictionary)
+                {
+                    long id = DictionaryMemo.GetId(field);
+                    dictionary = DictionaryMemo.GetDictionary(id);
+                }
+
+                // Each batch holds its own reference to the dictionary. The reader holds another, which it
+                // releases when the dictionary is replaced or the reader is disposed.
+                return new ArrayData(field.DataType, fieldLength, fieldNullCount, 0, arrowBuff, children, dictionary?.Data.Retain());
             }
-
-            ArrayData[] children = GetChildren(version, ref recordBatchEnumerator, field, bodyData, bufferCreator);
-
-            IArrowArray dictionary = null;
-            if (storageType.TypeId == ArrowTypeId.Dictionary)
+            catch
             {
-                long id = DictionaryMemo.GetId(field);
-                dictionary = DictionaryMemo.GetDictionary(id);
+                // Release what was built before the failure, such as decompressed buffers. Entries
+                // not yet built are default buffers, which own nothing.
+                foreach (ArrowBuffer buffer in arrowBuff)
+                {
+                    buffer.Dispose();
+                }
+                ReleasePartiallyRead(children);
+                throw;
             }
-
-            // Each batch holds its own reference to the dictionary. The reader holds another, which it
-            // releases when the dictionary is replaced or the reader is disposed.
-            return new ArrayData(field.DataType, fieldLength, fieldNullCount, 0, arrowBuff, children, dictionary?.Data.Retain());
         }
 
         private ArrayData[] GetChildren(
@@ -395,9 +449,48 @@ namespace Apache.Arrow.Ipc
                 Flatbuf.FieldNode childFieldNode = recordBatchEnumerator.CurrentNode;
 
                 Field childField = type.Fields[index];
-                children[index] = LoadField(version, ref recordBatchEnumerator, childField, in childFieldNode, bodyData, bufferCreator);
+                try
+                {
+                    children[index] = LoadField(version, ref recordBatchEnumerator, childField, in childFieldNode, bodyData, bufferCreator);
+                }
+                catch
+                {
+                    // LoadField releases what it built for the failing child; release its siblings.
+                    ReleasePartiallyRead(children);
+                    throw;
+                }
             }
             return children;
+        }
+
+        private static void ReleasePartiallyRead(ArrayData[] arrays)
+        {
+            if (arrays != null)
+            {
+                foreach (ArrayData array in arrays)
+                {
+                    ReleasePartiallyRead(array);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Releases the buffers of a field whose batch could not be read, and of its children.
+        /// Unlike <see cref="ArrayData.Dispose"/>, this leaves dictionaries alone: they belong to
+        /// <see cref="DictionaryMemo"/> and are shared with batches already read.
+        /// </summary>
+        private static void ReleasePartiallyRead(ArrayData array)
+        {
+            if (array == null)
+            {
+                return;
+            }
+
+            foreach (ArrowBuffer buffer in array.Buffers)
+            {
+                buffer.Dispose();
+            }
+            ReleasePartiallyRead(array.Children);
         }
 
         private ArrowBuffer BuildArrowBuffer(ByteBuffer bodyData, Flatbuf.Buffer buffer, IBufferCreator bufferCreator)

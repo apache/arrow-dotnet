@@ -46,7 +46,15 @@ namespace Apache.Arrow
 
             var arrowArrayConcatenationVisitor = new ArrayDataConcatenationVisitor(arrayDataList, allocator);
 
-            type.Accept(arrowArrayConcatenationVisitor);
+            try
+            {
+                type.Accept(arrowArrayConcatenationVisitor);
+            }
+            catch
+            {
+                arrowArrayConcatenationVisitor.ReleaseCreated();
+                throw;
+            }
 
             return arrowArrayConcatenationVisitor.Result;
         }
@@ -68,7 +76,15 @@ namespace Apache.Arrow
             }
 
             ArrayData storage = Concatenate(storageDataList, allocator);
-            return new ArrayData(type, storage.Length, storage.NullCount, storage.Offset, storage.Buffers, storage.Children, storage.Dictionary);
+            try
+            {
+                return new ArrayData(type, storage.Length, storage.NullCount, storage.Offset, storage.Buffers, storage.Children, storage.Dictionary);
+            }
+            catch
+            {
+                storage.Dispose();
+                throw;
+            }
         }
 
         private class ArrayDataConcatenationVisitor :
@@ -98,6 +114,11 @@ namespace Apache.Arrow
             private readonly int _totalNullCount;
             private readonly MemoryAllocator _allocator;
 
+            // Everything this visitor creates (buffers, references to existing data and nested
+            // results) until it is part of Result, so that a failure partway through can release
+            // it. Disposing any of these twice does nothing.
+            private readonly List<IDisposable> _created = new List<IDisposable>();
+
             public ArrayDataConcatenationVisitor(IReadOnlyList<ArrayData> arrayDataList, MemoryAllocator allocator = default)
             {
                 _arrayDataList = arrayDataList;
@@ -108,6 +129,33 @@ namespace Apache.Arrow
                     _totalLength += arrayData.Length;
                     _totalNullCount += arrayData.GetNullCount();
                 }
+            }
+
+            /// <summary>
+            /// Releases everything created so far, when concatenation fails. The inputs are untouched.
+            /// </summary>
+            public void ReleaseCreated()
+            {
+                for (int i = _created.Count - 1; i >= 0; i--)
+                {
+                    _created[i].Dispose();
+                }
+                _created.Clear();
+            }
+
+            private ArrowBuffer Track(ArrowBuffer buffer)
+            {
+                _created.Add(buffer);
+                return buffer;
+            }
+
+            private ArrayData Track(ArrayData data)
+            {
+                if (data != null)
+                {
+                    _created.Add(data);
+                }
+                return data;
             }
 
             public void Visit(BooleanType type)
@@ -236,7 +284,7 @@ namespace Apache.Arrow
                 }
 
                 // Concatenate the dictionaries first: it can throw, and nothing else has been allocated yet.
-                ArrayData combinedDictionary = Concatenate(dictionaries, _allocator);
+                ArrayData combinedDictionary = Track(Concatenate(dictionaries, _allocator));
                 ArrowBuffer validityBuffer = ArrowBuffer.Empty;
                 ArrowBuffer shiftedIndexBuffer;
                 try
@@ -271,7 +319,7 @@ namespace Apache.Arrow
 
                 if (allSameInstance)
                 {
-                    return firstDictionary.Retain();
+                    return Track(firstDictionary.Retain());
                 }
 
                 // Validate all inputs' dictionary value types (including empty inputs) via normal concatenation.
@@ -281,11 +329,11 @@ namespace Apache.Arrow
                     emptyDictionaries.Add(arrayData.Dictionary.Slice(0, 0));
                 }
 
-                ArrayData validated = Concatenate(emptyDictionaries, _allocator);
+                ArrayData validated = Track(Concatenate(emptyDictionaries, _allocator));
                 if (MatchesResolvedType(firstDictionary.DataType, validated.DataType))
                 {
                     validated.Dispose();
-                    return firstDictionary.Retain();
+                    return Track(firstDictionary.Retain());
                 }
 
                 if (!hasContributing)
@@ -311,7 +359,7 @@ namespace Apache.Arrow
                     }
                 }
 
-                return Concatenate(resolvedInputs, _allocator);
+                return Track(Concatenate(resolvedInputs, _allocator));
             }
 
             private static bool MatchesResolvedType(IArrowType current, IArrowType resolved)
@@ -560,7 +608,7 @@ namespace Apache.Arrow
                         children.Add(child);
                     }
 
-                    combinedChild = Concatenate(children, _allocator);
+                    combinedChild = Track(Concatenate(children, _allocator));
                 }
                 catch
                 {
@@ -657,7 +705,7 @@ namespace Apache.Arrow
                         children.Add(child);
                     }
 
-                    combinedChild = Concatenate(children, _allocator);
+                    combinedChild = Track(Concatenate(children, _allocator));
                 }
                 catch
                 {
@@ -713,7 +761,7 @@ namespace Apache.Arrow
                     children.Add(child);
                 }
 
-                ArrayData combinedChild = Concatenate(children, _allocator);
+                ArrayData combinedChild = Track(Concatenate(children, _allocator));
                 ArrowBuffer validityBuffer;
                 try
                 {
@@ -822,14 +870,14 @@ namespace Apache.Arrow
                     valueChildren.Add(SliceChild(entries, 1));
                 }
 
-                ArrayData combinedKeys = Concatenate(keyChildren, _allocator);
+                ArrayData combinedKeys = Track(Concatenate(keyChildren, _allocator));
                 ArrayData combinedValues = null;
                 ArrowBuffer entriesValidityBuffer = ArrowBuffer.Empty;
                 ArrowBuffer validityBuffer = ArrowBuffer.Empty;
                 ArrowBuffer offsetBuffer;
                 try
                 {
-                    combinedValues = Concatenate(valueChildren, _allocator);
+                    combinedValues = Track(Concatenate(valueChildren, _allocator));
                     entriesValidityBuffer = ConcatenateValidityBuffer(slicedEntries, entriesTotalLength, entriesTotalNullCount);
                     validityBuffer = ConcatenateValidityBuffer();
                     offsetBuffer = ConcatenateOffsetBuffer();
@@ -984,22 +1032,13 @@ namespace Apache.Arrow
                     baseOffset += logicalLength;
                 }
 
-                ArrayData valuesResult = Concatenate(slicedValues, _allocator);
-                ArrowBuffer runEndsValueBuffer;
-                try
+                ArrayData valuesResult = Track(Concatenate(slicedValues, _allocator));
+                ArrowBuffer runEndsValueBuffer = Track(runEndsTypeId switch
                 {
-                    runEndsValueBuffer = runEndsTypeId switch
-                    {
-                        ArrowTypeId.Int16 => int16Builder.Build(_allocator),
-                        ArrowTypeId.Int32 => int32Builder.Build(_allocator),
-                        _ => int64Builder.Build(_allocator),
-                    };
-                }
-                catch
-                {
-                    valuesResult.Dispose();
-                    throw;
-                }
+                    ArrowTypeId.Int16 => int16Builder.Build(_allocator),
+                    ArrowTypeId.Int32 => int32Builder.Build(_allocator),
+                    _ => int64Builder.Build(_allocator),
+                });
 
                 ArrayData runEndsResult = new ArrayData(
                     type.RunEndsDataType, physicalRunCount, 0, 0,
@@ -1427,7 +1466,7 @@ namespace Apache.Arrow
                     // The result shares the inputs' data buffers, so it needs its own references to them.
                     for (int i = 2; i < arrayData.Buffers.Length; i++)
                     {
-                        buffers[index++] = arrayData.Buffers[i].Retain();
+                        buffers[index++] = Track(arrayData.Buffers[i].Retain());
                     }
                 }
 
@@ -1439,7 +1478,7 @@ namespace Apache.Arrow
                 CheckData(type, 2);
                 CheckListChildCompatibility(type);
 
-                ArrayData combinedChild = Concatenate(SliceListChildren(), _allocator);
+                ArrayData combinedChild = Track(Concatenate(SliceListChildren(), _allocator));
                 ArrowBuffer validityBuffer = ArrowBuffer.Empty;
                 ArrowBuffer offsetBuffer;
                 try
@@ -1494,7 +1533,7 @@ namespace Apache.Arrow
                 {
                     for (int i = 0; i < fieldCount; i++)
                     {
-                        children.Add(Concatenate(selectChildren(i), _allocator));
+                        children.Add(Track(Concatenate(selectChildren(i), _allocator)));
                     }
                 }
                 catch
@@ -1550,7 +1589,7 @@ namespace Apache.Arrow
                     children.Add(child);
                 }
 
-                ArrayData combinedChild = Concatenate(children, _allocator);
+                ArrayData combinedChild = Track(Concatenate(children, _allocator));
                 ArrowBuffer validityBuffer = ArrowBuffer.Empty;
                 ArrowBuffer offsetBuffer;
                 try
@@ -1596,12 +1635,12 @@ namespace Apache.Arrow
                 return owner;
             }
 
-            private static ArrowBuffer BuildBuffer(IMemoryOwner<byte> owner, int byteLength)
+            private ArrowBuffer BuildBuffer(IMemoryOwner<byte> owner, int byteLength)
             {
                 // Allocators don't have to return zeroed memory, and may return more than was requested,
                 // so clear everything past the written bytes explicitly
                 owner.Memory.Span.Slice(byteLength).Clear();
-                return new ArrowBuffer(owner);
+                return Track(new ArrowBuffer(owner));
             }
 
             private ArrowBuffer ConcatenateLargeOffsetBuffer()
