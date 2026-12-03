@@ -112,6 +112,78 @@ namespace Apache.Arrow.Tests
             Assert.Equal(1, allocator.Rented);
         }
 
+        // DictionaryMemo directly, for cases ArrowStreamWriter can't write. DictionaryReferencePythonTests
+        // reads deltas and replacements written by pyarrow.
+
+        [Fact]
+        public void ReplacingADictionaryReleasesTheMemosReference()
+        {
+            var allocator = new TestMemoryAllocator();
+            var memo = new DictionaryMemo();
+            StringArray first = Strings(allocator, "a", "b");
+            int firstAllocations = allocator.Rented;
+            memo.ReplaceOwnedDictionary(0, first);
+            ArrayData batchReference = first.Data.Retain();
+
+            StringArray second = Strings(allocator, "c");
+            int bothAllocations = allocator.Rented;
+            memo.ReplaceOwnedDictionary(0, second);
+
+            // The batch's reference keeps the replaced dictionary until it is released
+            Assert.Same(second, memo.GetDictionary(0));
+            Assert.Equal(bothAllocations, allocator.Rented);
+            Assert.Equal("b", new StringArray(batchReference).GetString(1));
+
+            batchReference.Dispose();
+            Assert.Equal(bothAllocations - firstAllocations, allocator.Rented);
+
+            memo.DisposeOwnedDictionaries();
+            Assert.Equal(0, allocator.Rented);
+        }
+
+        [Fact]
+        public void ADeltaIsCombinedAndBothPartsAreReleased()
+        {
+            var allocator = new TestMemoryAllocator();
+            var memo = new DictionaryMemo();
+            StringArray first = Strings(allocator, "a", "b");
+            memo.ReplaceOwnedDictionary(0, first);
+            ArrayData batchReference = first.Data.Retain();
+
+            memo.AddOwnedDeltaDictionary(0, Strings(allocator, "c"), allocator);
+
+            var combined = (StringArray)memo.GetDictionary(0);
+            Assert.Equal(new[] { "a", "b", "c" }, Enumerable.Range(0, combined.Length).Select(i => combined.GetString(i)));
+            Assert.Equal("b", new StringArray(batchReference).GetString(1));
+
+            batchReference.Dispose();
+            memo.DisposeOwnedDictionaries();
+            Assert.Equal(0, allocator.Rented);
+        }
+
+        [Fact]
+        public void ADeltaThatCantBeCombinedIsReleasedAndTheDictionaryKept()
+        {
+            var allocator = new TestMemoryAllocator();
+            var memo = new DictionaryMemo();
+            StringArray first = Strings(allocator, "a", "b");
+            int firstAllocations = allocator.Rented;
+            memo.ReplaceOwnedDictionary(0, first);
+            Int32Array delta = new Int32Array.Builder().Append(1).Build(allocator);
+
+            Assert.ThrowsAny<Exception>(() => memo.AddOwnedDeltaDictionary(0, delta, allocator));
+
+            Assert.Same(first, memo.GetDictionary(0));
+            Assert.Equal("b", first.GetString(1));
+            Assert.Equal(firstAllocations, allocator.Rented);
+
+            memo.DisposeOwnedDictionaries();
+            Assert.Equal(0, allocator.Rented);
+        }
+
+        private static StringArray Strings(MemoryAllocator allocator, params string[] values) =>
+            new StringArray.Builder().AppendRange(values).Build(allocator);
+
         private static string Value(int i) => "dictionary value " + i;
 
         private static void AssertValues(RecordBatch batch)
