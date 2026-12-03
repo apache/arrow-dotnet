@@ -188,6 +188,8 @@ namespace Apache.Arrow.Tests
             [InlineData(4, 6)]
             [InlineData(-1, 2)]
             [InlineData(3, 1)]
+            [InlineData(6, 6)]
+            [InlineData(-1, -1)]
             public void ChecksOffsetsLikeGetBytes(int start, int end)
             {
                 // Arrange
