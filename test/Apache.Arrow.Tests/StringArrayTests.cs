@@ -196,7 +196,7 @@ namespace Apache.Arrow.Tests
                 // The value buffer is exactly 5 bytes long; builders pad their buffers,
                 // so construct the array directly.
                 var array = new StringArray(1,
-                    new ArrowBuffer(System.Runtime.InteropServices.MemoryMarshal.AsBytes(new[] { start, end }).ToArray()),
+                    new ArrowBuffer(System.Runtime.InteropServices.MemoryMarshal.AsBytes(new[] { start, end }.AsSpan()).ToArray()),
                     new ArrowBuffer(Encoding.UTF8.GetBytes("value")),
                     ArrowBuffer.Empty);
 
@@ -210,7 +210,7 @@ namespace Apache.Arrow.Tests
             {
                 // Arrange
                 var array = new StringArray(2,
-                    new ArrowBuffer(System.Runtime.InteropServices.MemoryMarshal.AsBytes(new[] { 0, 3, 5 }).ToArray()),
+                    new ArrowBuffer(System.Runtime.InteropServices.MemoryMarshal.AsBytes(new[] { 0, 3, 5 }.AsSpan()).ToArray()),
                     new ArrowBuffer(Encoding.UTF8.GetBytes("value")),
                     ArrowBuffer.Empty);
 
