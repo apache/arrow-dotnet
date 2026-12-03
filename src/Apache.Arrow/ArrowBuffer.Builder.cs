@@ -227,7 +227,7 @@ namespace Apache.Arrow
                 IMemoryOwner<byte> memoryOwner = memoryAllocator.Allocate(bufferLength);
                 Memory.Slice(0, currentBytesLength).CopyTo(memoryOwner.Memory);
 
-                return new ArrowBuffer(memoryOwner);
+                return new ArrowBuffer(memoryOwner, memoryAllocator.Lifetime);
             }
 
             private void EnsureAdditionalCapacity(int additionalCapacity)

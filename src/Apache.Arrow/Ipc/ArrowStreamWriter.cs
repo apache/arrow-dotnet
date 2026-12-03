@@ -449,7 +449,7 @@ namespace Apache.Arrow.Ipc
                         newValueOffsets[i] = originalOffsets[i] - firstOffset;
                     }
 
-                    return new ArrowBuffer(newValueOffsetsBuffer);
+                    return new ArrowBuffer(newValueOffsetsBuffer, _allocator.Lifetime);
                 }
                 else if (valueOffsetsBuffer.Length > requiredBytes)
                 {
@@ -481,7 +481,7 @@ namespace Apache.Arrow.Ipc
                     {
                         newValueOffsets[i] = originalOffsets[i] - firstOffset;
                     }
-                    return new ArrowBuffer(newValueOffsetsBuffer);
+                    return new ArrowBuffer(newValueOffsetsBuffer, _allocator.Lifetime);
                 }
                 else if (valueOffsetsBuffer.Length > requiredBytes)
                 {
@@ -550,7 +550,7 @@ namespace Apache.Arrow.Ipc
                     newOffsets[i] = offsets[i] - minOffset;
                 }
 
-                return (new ArrowBuffer(newOffsetsBuffer), minOffset, maxEnd);
+                return (new ArrowBuffer(newOffsetsBuffer, _allocator.Lifetime), minOffset, maxEnd);
             }
 
             private (ArrowBuffer Buffer, long minOffset, long maxEnd) GetZeroBasedLargeListViewOffsets(LargeListViewArray array)
@@ -601,7 +601,7 @@ namespace Apache.Arrow.Ipc
                     newOffsets[i] = offsets[i] - minOffset;
                 }
 
-                return (new ArrowBuffer(newOffsetsBuffer), minOffset, maxEnd);
+                return (new ArrowBuffer(newOffsetsBuffer, _allocator.Lifetime), minOffset, maxEnd);
             }
 
             private Buffer CreateBitmapBuffer(ArrowBuffer buffer, int offset, int length, bool locallyOwned)

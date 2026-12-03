@@ -46,6 +46,24 @@ namespace Apache.Arrow.Memory
 
         protected int Alignment { get; }
 
+        /// <summary>
+        /// What happens to memory from this allocator if the buffer that owns it is never disposed.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Buffers built from this allocator's memory release it from a finalizer only when this is
+        /// <see cref="AllocationLifetime.Finalized"/>. An allocator that pools memory should not
+        /// report <see cref="AllocationLifetime.Finalized"/>: a finalizer could then return memory
+        /// to the pool while a span over it is still in use.
+        /// </para>
+        /// <para>
+        /// The default is <see cref="AllocationLifetime.Finalized"/>, which is how buffers from
+        /// every allocator have always behaved, so existing allocators are unaffected. Overrides
+        /// must not return <see cref="AllocationLifetime.Unspecified"/>.
+        /// </para>
+        /// </remarks>
+        public virtual AllocationLifetime Lifetime => AllocationLifetime.Finalized;
+
         protected MemoryAllocator(int alignment = DefaultAlignment)
         {
             Statistics = new Stats();

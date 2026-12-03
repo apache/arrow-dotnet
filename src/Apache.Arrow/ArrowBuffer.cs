@@ -33,9 +33,55 @@ namespace Apache.Arrow
             _memory = data;
         }
 
-        internal ArrowBuffer(IMemoryOwner<byte> memoryOwner)
+        /// <summary>
+        /// Creates a buffer that takes ownership of <paramref name="memoryOwner"/>, without copying
+        /// its memory.
+        /// </summary>
+        /// <param name="memoryOwner">
+        /// The owner of the buffer's memory. Its <see cref="IMemoryOwner{T}.Memory"/> must not change
+        /// while the buffer uses it, and the contents must not be modified once arrays use them.
+        /// </param>
+        /// <param name="lifetime">
+        /// What happens to the memory if the buffer is never disposed. With
+        /// <see cref="AllocationLifetime.Finalized"/>, the owner is disposed from a finalizer, on the
+        /// finalizer thread; with any other lifetime, it is disposed only when the buffer is. See
+        /// <see cref="AllocationLifetime"/>.
+        /// </param>
+        /// <remarks>
+        /// <para>
+        /// The buffer and every buffer created from it with <see cref="Retain"/> share the memory.
+        /// The owner is disposed when the last of them is disposed. Because <see cref="ArrowBuffer"/>
+        /// is a struct, copies of it share a single reference, so dispose only one of them.
+        /// </para>
+        /// <para>
+        /// Arrow recommends aligning buffers to 64 bytes, and some consumers of the C Data
+        /// Interface rely on alignment. Aligning the memory is the caller's responsibility.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="memoryOwner"/> is null.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="lifetime"/> is <see cref="AllocationLifetime.Unspecified"/> or not defined.
+        /// </exception>
+        public ArrowBuffer(IMemoryOwner<byte> memoryOwner, AllocationLifetime lifetime)
         {
-            _handle = new SharedMemoryHandle(new SharedMemoryOwner(memoryOwner));
+            if (memoryOwner == null)
+            {
+                throw new ArgumentNullException(nameof(memoryOwner));
+            }
+
+            switch (lifetime)
+            {
+                case AllocationLifetime.GarbageCollected:
+                case AllocationLifetime.CallerOwned:
+                case AllocationLifetime.Finalized:
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime,
+                        "The memory's lifetime must be GarbageCollected, CallerOwned or Finalized.");
+            }
+
+            _handle = new SharedMemoryHandle(new SharedMemoryOwner(memoryOwner,
+                finalizeWhenUnreachable: lifetime == AllocationLifetime.Finalized));
             _memory = Memory<byte>.Empty;
         }
 

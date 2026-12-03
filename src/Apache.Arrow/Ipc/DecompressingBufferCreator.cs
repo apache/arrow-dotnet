@@ -74,7 +74,7 @@ namespace Apache.Arrow.Ipc
                 throw;
             }
 
-            return new ArrowBuffer(outputData);
+            return new ArrowBuffer(outputData, _allocator.Lifetime);
         }
 
         public void Dispose()

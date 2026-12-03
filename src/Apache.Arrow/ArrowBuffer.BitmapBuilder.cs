@@ -287,7 +287,7 @@ namespace Apache.Arrow
                 var memoryAllocator = allocator ?? MemoryAllocator.Default.Value;
                 var memoryOwner = memoryAllocator.Allocate(bufferLength);
                 Memory.Slice(0, Memory.Length).CopyTo(memoryOwner.Memory);
-                return new ArrowBuffer(memoryOwner);
+                return new ArrowBuffer(memoryOwner, memoryAllocator.Lifetime);
             }
 
             private void CheckIndex(int index)

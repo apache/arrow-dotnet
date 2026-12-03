@@ -38,6 +38,13 @@ namespace Apache.Arrow.Memory
             _owner = owner ?? throw new ArgumentNullException(nameof(owner));
             _memory = owner.Memory.Slice(start, length);
             _start = start;
+
+            if (!owner.FinalizeWhenUnreachable)
+            {
+                // The memory's lifetime is not Finalized, so it opts out of release by collection:
+                // see the finalizer below.
+                GC.SuppressFinalize(this);
+            }
         }
 
         public Memory<byte> Memory
@@ -69,6 +76,10 @@ namespace Apache.Arrow.Memory
             GC.SuppressFinalize(this);
         }
 
+        // Releases memory whose buffers were never disposed, as Arrow always has. That lets the GC
+        // decide when memory is freed or recycled, which can invalidate a span that is still in
+        // use (https://github.com/apache/arrow-dotnet/issues/397), so memory whose lifetime is not
+        // AllocationLifetime.Finalized opts out.
         ~SharedMemoryHandle()
         {
             Release();

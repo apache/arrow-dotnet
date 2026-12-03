@@ -32,9 +32,10 @@ namespace Apache.Arrow.Ipc
         private readonly SharedMemoryOwner _owner;
 
         /// <param name="owner">The body's memory, of which this takes ownership.</param>
-        public MessageBody(IMemoryOwner<byte> owner)
+        /// <param name="lifetime">The lifetime of the allocator <paramref name="owner"/> came from.</param>
+        public MessageBody(IMemoryOwner<byte> owner, AllocationLifetime lifetime)
         {
-            _owner = new SharedMemoryOwner(owner);
+            _owner = new SharedMemoryOwner(owner, finalizeWhenUnreachable: lifetime == AllocationLifetime.Finalized);
         }
 
         /// <summary>
