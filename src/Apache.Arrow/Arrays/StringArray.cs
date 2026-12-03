@@ -138,19 +138,19 @@ namespace Apache.Arrow
             int valueOffset = offsets[index];
             int valueLength = offsets[index + 1] - valueOffset;
 
-            if (valueLength == 0)
+            // Slice before taking a pointer, so that the offsets are checked against the
+            // value buffer the same way GetBytes checks them.
+            ReadOnlySpan<byte> value = Values.Slice(valueOffset, valueLength);
+
+            if (value.Length == 0)
             {
                 return string.Empty;
             }
 
-            ReadOnlySpan<byte> values = Values;
-
-            // Decode directly from the shared value buffer so the hot path only pays one
-            // bounds/null/offset pass before handing off to the requested encoding.
             unsafe
             {
-                fixed (byte* data = &MemoryMarshal.GetReference(values))
-                    return encoding.GetString(data + valueOffset, valueLength);
+                fixed (byte* data = &MemoryMarshal.GetReference(value))
+                    return encoding.GetString(data, value.Length);
             }
         }
 
