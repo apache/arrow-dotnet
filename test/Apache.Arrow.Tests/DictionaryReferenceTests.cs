@@ -263,6 +263,10 @@ namespace Apache.Arrow.Tests
                     {
                         total += read;
                     }
+                    if (deflate.ReadByte() != -1)
+                    {
+                        throw new InvalidDataException("The decompressed data is larger than the destination.");
+                    }
                     output.AsSpan(0, total).CopyTo(destination.Span);
                     return total;
                 }
