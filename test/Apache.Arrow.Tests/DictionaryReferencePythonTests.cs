@@ -67,11 +67,10 @@ namespace Apache.Arrow.Tests
                 batch.Dispose();
             }
 
-            // What remains are the bodies of the three dictionary messages, which nothing owns; as
-            // before, only a finalizer can reclaim them, and TestMemoryAllocator's memory has none,
-            // so the count is exact. The dictionary built by combining the first dictionary with
-            // its delta has been released.
-            Assert.Equal(3, allocator.Rented);
+            // Everything has been released: the dictionaries, including the one built by combining
+            // the first dictionary with its delta, and the bodies of the three dictionary messages.
+            // TestMemoryAllocator's memory has no finalizer, so this was done by disposal.
+            Assert.Equal(0, allocator.Rented);
         }
 
         private static byte[] WriteStream()

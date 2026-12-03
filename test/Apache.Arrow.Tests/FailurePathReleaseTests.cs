@@ -209,10 +209,9 @@ namespace Apache.Arrow.Tests
                     Enumerable.Range(0, Rows).Select(i => dictionary.GetString(indices.GetValue(i).Value)));
             }
 
-            // What remains is the dictionary message's body, which nothing owns; TestMemoryAllocator's
-            // memory has no finalizer, so it is never reclaimed here. Everything else, including the
-            // dictionary and the failed batch's reference to it, has been released.
-            Assert.Equal(1, allocator.Rented);
+            // Everything has been released, including the dictionary, the failed batch's reference
+            // to it, and the dictionary message's body.
+            Assert.Equal(0, allocator.Rented);
         }
 
         [Theory]
