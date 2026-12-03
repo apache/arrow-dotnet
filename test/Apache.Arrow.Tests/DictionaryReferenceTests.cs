@@ -107,10 +107,10 @@ namespace Apache.Arrow.Tests
 
             batches[Batches - 1].Dispose();
 
-            // What can remain is the dictionary message's body, which nothing owns: it is reclaimed
-            // by finalization, as before, and may already have been. Everything the dictionary
-            // itself allocated has been released.
-            Assert.InRange(allocator.Rented, 0, 1);
+            // What remains is the dictionary message's body, which nothing owns; as before, only a
+            // finalizer can reclaim it, and TestMemoryAllocator's memory has none, so the count is
+            // exact. Everything the dictionary itself allocated has been released.
+            Assert.Equal(1, allocator.Rented);
         }
 
         // DictionaryMemo directly, for cases ArrowStreamWriter can't write. DictionaryReferencePythonTests
