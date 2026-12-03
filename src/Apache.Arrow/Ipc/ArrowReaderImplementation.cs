@@ -73,6 +73,11 @@ namespace Apache.Arrow.Ipc
 
         protected virtual void Dispose(bool disposing)
         {
+            if (disposing)
+            {
+                // Batches already read hold their own references to the dictionaries they use.
+                _dictionaryMemo?.DisposeOwnedDictionaries();
+            }
         }
 
         public abstract ValueTask<Schema> ReadSchemaAsync(CancellationToken cancellationToken);
@@ -209,11 +214,11 @@ namespace Apache.Arrow.Ipc
 
             if (dictionaryBatch.IsDelta)
             {
-                DictionaryMemo.AddDeltaDictionary(id, arrays[0], _allocator);
+                DictionaryMemo.AddOwnedDeltaDictionary(id, arrays[0], _allocator);
             }
             else
             {
-                DictionaryMemo.AddOrReplaceDictionary(id, arrays[0]);
+                DictionaryMemo.ReplaceOwnedDictionary(id, arrays[0]);
             }
         }
 
@@ -367,7 +372,9 @@ namespace Apache.Arrow.Ipc
                 dictionary = DictionaryMemo.GetDictionary(id);
             }
 
-            return new ArrayData(field.DataType, fieldLength, fieldNullCount, 0, arrowBuff, children, dictionary?.Data);
+            // Each batch holds its own reference to the dictionary. The reader holds another, which it
+            // releases when the dictionary is replaced or the reader is disposed.
+            return new ArrayData(field.DataType, fieldLength, fieldNullCount, 0, arrowBuff, children, dictionary?.Data.Retain());
         }
 
         private ArrayData[] GetChildren(
