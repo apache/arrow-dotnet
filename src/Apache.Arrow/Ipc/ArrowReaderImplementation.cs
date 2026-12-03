@@ -156,11 +156,9 @@ namespace Apache.Arrow.Ipc
                         break;
                     case Flatbuf.MessageHeader.DictionaryBatch:
                         Flatbuf.DictionaryBatch dictionaryBatch = message.Header<Flatbuf.DictionaryBatch>().Value;
-                        ReadDictionaryBatch(message.Version, dictionaryBatch, bodyByteBuffer, memoryOwner);
-
-                        // The dictionary's arrays refer to the body, so it must stay alive. Nothing
-                        // owns it, so it is reclaimed only by finalization, as before.
+                        // Takes ownership of the body, including on failure.
                         bodyKept = true;
+                        ReadDictionaryBatch(message.Version, dictionaryBatch, bodyByteBuffer, memoryOwner);
                         break;
                     case Flatbuf.MessageHeader.RecordBatch:
                         Flatbuf.RecordBatch rb = message.Header<Flatbuf.RecordBatch>().Value;
@@ -222,31 +220,57 @@ namespace Apache.Arrow.Ipc
             ByteBuffer bodyByteBuffer,
             IMemoryOwner<byte> memoryOwner)
         {
-            long id = dictionaryBatch.Id;
-            IArrowType valueType = DictionaryMemo.GetDictionaryType(id);
-            Flatbuf.RecordBatch? recordBatch = dictionaryBatch.Data;
-
-            if (!recordBatch.HasValue)
+            // The dictionary is shared by every batch that uses it and can outlive both the reader
+            // and the dictionaries that replace it, so its buffers hold references to the body.
+            MessageBody body = memoryOwner == null ? null : new MessageBody(memoryOwner);
+            IList<IArrowArray> arrays = null;
+            try
             {
-                throw new InvalidDataException("Dictionary must contain RecordBatch");
+                long id = dictionaryBatch.Id;
+                IArrowType valueType = DictionaryMemo.GetDictionaryType(id);
+                Flatbuf.RecordBatch? recordBatch = dictionaryBatch.Data;
+
+                if (!recordBatch.HasValue)
+                {
+                    throw new InvalidDataException("Dictionary must contain RecordBatch");
+                }
+
+                Field valueField = new Field("dummy", valueType, true);
+                var schema = new Schema(new[] { valueField }, default);
+                arrays = BuildArrays(version, schema, bodyByteBuffer, recordBatch.Value, body);
+
+                if (arrays.Count != 1)
+                {
+                    throw new InvalidDataException("Dictionary record batch must contain only one field");
+                }
+
+                // The memo takes ownership of the dictionary, including on failure.
+                IArrowArray dictionary = arrays[0];
+                arrays = null;
+                if (dictionaryBatch.IsDelta)
+                {
+                    DictionaryMemo.AddOwnedDeltaDictionary(id, dictionary, _allocator);
+                }
+                else
+                {
+                    DictionaryMemo.ReplaceOwnedDictionary(id, dictionary);
+                }
             }
-
-            Field valueField = new Field("dummy", valueType, true);
-            var schema = new Schema(new[] { valueField }, default);
-            IList<IArrowArray> arrays = BuildArrays(version, schema, bodyByteBuffer, recordBatch.Value);
-
-            if (arrays.Count != 1)
+            catch
             {
-                throw new InvalidDataException("Dictionary record batch must contain only one field");
+                if (arrays != null)
+                {
+                    foreach (IArrowArray array in arrays)
+                    {
+                        array.Dispose();
+                    }
+                }
+                throw;
             }
-
-            if (dictionaryBatch.IsDelta)
+            finally
             {
-                DictionaryMemo.AddOwnedDeltaDictionary(id, arrays[0], _allocator);
-            }
-            else
-            {
-                DictionaryMemo.ReplaceOwnedDictionary(id, arrays[0]);
+                // The dictionary's buffers hold their own references to the body.
+                body?.Release();
             }
         }
 
@@ -254,7 +278,8 @@ namespace Apache.Arrow.Ipc
             MetadataVersion version,
             Schema schema,
             ByteBuffer messageBuffer,
-            Flatbuf.RecordBatch recordBatchMessage)
+            Flatbuf.RecordBatch recordBatchMessage,
+            MessageBody body = null)
         {
             var arrays = new List<IArrowArray>(recordBatchMessage.NodesLength);
 
@@ -263,7 +288,7 @@ namespace Apache.Arrow.Ipc
                 return arrays;
             }
 
-            using var bufferCreator = GetBufferCreator(recordBatchMessage.Compression);
+            using var bufferCreator = GetBufferCreator(recordBatchMessage.Compression, body);
             var recordBatchEnumerator = new RecordBatchEnumerator(in recordBatchMessage);
             int schemaFieldIndex = 0;
             ArrayData pending = null;
@@ -293,11 +318,15 @@ namespace Apache.Arrow.Ipc
             return arrays;
         }
 
-        private IBufferCreator GetBufferCreator(BodyCompression? compression)
+        /// <param name="body">
+        /// The shared message body when the buffers must hold references to it, or null to view the
+        /// body directly.
+        /// </param>
+        private IBufferCreator GetBufferCreator(BodyCompression? compression, MessageBody body)
         {
             if (!compression.HasValue)
             {
-                return NoOpBufferCreator.Instance;
+                return body == null ? NoOpBufferCreator.Instance : new NoOpBufferCreator(body);
             }
 
             var method = compression.Value.Method;
@@ -318,7 +347,7 @@ namespace Apache.Arrow.Ipc
                 Apache.Arrow.Flatbuf.CompressionType.ZSTD => _compressionCodecFactory.CreateCodec(CompressionCodecType.Zstd),
                 _ => throw new NotImplementedException($"Compression codec {codec} is not supported")
             };
-            return new DecompressingBufferCreator(decompressor, _allocator);
+            return new DecompressingBufferCreator(decompressor, _allocator, body);
         }
 
         private ArrayData LoadField(

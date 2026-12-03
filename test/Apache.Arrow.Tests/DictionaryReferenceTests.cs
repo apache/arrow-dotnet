@@ -27,29 +27,40 @@ namespace Apache.Arrow.Tests
     /// <summary>
     /// A reader owns the dictionaries it reads, and each record batch holds its own reference to
     /// the dictionaries it uses, so batches and the reader can be disposed in any order. A
-    /// dictionary's buffers are allocations owned by the reader when the stream is compressed.
+    /// dictionary's buffers are either decompressed into allocations of their own, or views of the
+    /// dictionary message's body, which they hold references to.
     /// </summary>
     public class DictionaryReferenceTests
     {
         private const int Rows = 50;
         private const int Batches = 3;
 
-        public static TheoryData<bool, bool> Formats() => new TheoryData<bool, bool>
+        public enum Body
         {
-            // file format, compressed
-            { false, true },
-            { true, true },
-            { false, false },
-            { true, false },
-        };
+            Uncompressed,
+            Compressed,
+            // Compressed, but no buffer gets smaller, so the writer stores them all uncompressed
+            StoredUncompressed,
+        }
+
+        public static TheoryData<bool, Body> Formats()
+        {
+            var data = new TheoryData<bool, Body>();
+            foreach (Body body in new[] { Body.Uncompressed, Body.Compressed, Body.StoredUncompressed })
+            {
+                data.Add(false, body);
+                data.Add(true, body);
+            }
+            return data;
+        }
 
         [Theory]
         [MemberData(nameof(Formats))]
-        public void BatchesCanBeDisposedAsTheyAreRead(bool file, bool compressed)
+        public void BatchesCanBeDisposedAsTheyAreRead(bool file, Body body)
         {
-            byte[] data = Write(file, compressed);
+            byte[] data = Write(file, body);
             using var allocator = new PoisonMemoryAllocator();
-            using ArrowStreamReader reader = CreateReader(data, file, allocator);
+            using ArrowStreamReader reader = CreateReader(data, file, body, allocator);
 
             for (int i = 0; i < Batches; i++)
             {
@@ -60,11 +71,11 @@ namespace Apache.Arrow.Tests
 
         [Theory]
         [MemberData(nameof(Formats))]
-        public void BatchesCanBeDisposedOutOfOrder(bool file, bool compressed)
+        public void BatchesCanBeDisposedOutOfOrder(bool file, Body body)
         {
-            byte[] data = Write(file, compressed);
+            byte[] data = Write(file, body);
             using var allocator = new PoisonMemoryAllocator();
-            using ArrowStreamReader reader = CreateReader(data, file, allocator);
+            using ArrowStreamReader reader = CreateReader(data, file, body, allocator);
 
             using RecordBatch first = reader.ReadNextRecordBatch();
             reader.ReadNextRecordBatch().Dispose();
@@ -74,12 +85,12 @@ namespace Apache.Arrow.Tests
 
         [Theory]
         [MemberData(nameof(Formats))]
-        public void BatchesCanOutliveTheReader(bool file, bool compressed)
+        public void BatchesCanOutliveTheReader(bool file, Body body)
         {
-            byte[] data = Write(file, compressed);
+            byte[] data = Write(file, body);
             using var allocator = new PoisonMemoryAllocator();
             RecordBatch batch;
-            using (ArrowStreamReader reader = CreateReader(data, file, allocator))
+            using (ArrowStreamReader reader = CreateReader(data, file, body, allocator))
             {
                 batch = reader.ReadNextRecordBatch();
             }
@@ -90,11 +101,11 @@ namespace Apache.Arrow.Tests
 
         [Theory]
         [MemberData(nameof(Formats))]
-        public void DictionariesAreReleasedWithTheReaderAndTheirBatches(bool file, bool compressed)
+        public void DictionariesAreReleasedWithTheReaderAndTheirBatches(bool file, Body body)
         {
-            byte[] data = Write(file, compressed);
+            byte[] data = Write(file, body);
             var allocator = new TestMemoryAllocator();
-            ArrowStreamReader reader = CreateReader(data, file, allocator);
+            ArrowStreamReader reader = CreateReader(data, file, body, allocator);
             RecordBatch[] batches = Enumerable.Range(0, Batches).Select(_ => reader.ReadNextRecordBatch()).ToArray();
 
             reader.Dispose();
@@ -107,10 +118,9 @@ namespace Apache.Arrow.Tests
 
             batches[Batches - 1].Dispose();
 
-            // What remains is the dictionary message's body, which nothing owns; as before, only a
-            // finalizer can reclaim it, and TestMemoryAllocator's memory has none, so the count is
-            // exact. Everything the dictionary itself allocated has been released.
-            Assert.Equal(1, allocator.Rented);
+            // Everything has been released, including the dictionary message's body. TestMemoryAllocator's
+            // memory has no finalizer, so this was done by disposal.
+            Assert.Equal(0, allocator.Rented);
         }
 
         // DictionaryMemo directly, for cases ArrowStreamWriter can't write. DictionaryReferencePythonTests
@@ -199,7 +209,7 @@ namespace Apache.Arrow.Tests
             }
         }
 
-        private static byte[] Write(bool file, bool compressed)
+        private static byte[] Write(bool file, Body body)
         {
             var type = new DictionaryType(Int32Type.Default, StringType.Default, false);
             var schema = new Schema.Builder().Field(f => f.Name("d").DataType(type).Nullable(false)).Build();
@@ -211,9 +221,9 @@ namespace Apache.Arrow.Tests
 
             // The factory compresses with Deflate whatever codec type is requested; the type only
             // has to be one that the writer marks as compressed.
-            var options = compressed
-                ? new IpcOptions { CompressionCodec = CompressionCodecType.Zstd, CompressionCodecFactory = new DeflateCodecFactory() }
-                : new IpcOptions();
+            var options = body == Body.Uncompressed
+                ? new IpcOptions()
+                : new IpcOptions { CompressionCodec = CompressionCodecType.Zstd, CompressionCodecFactory = Codecs(body) };
             var stream = new MemoryStream();
             using (ArrowStreamWriter writer = file
                 ? new ArrowFileWriter(stream, schema, leaveOpen: true, options)
@@ -228,33 +238,63 @@ namespace Apache.Arrow.Tests
             return stream.ToArray();
         }
 
-        private static ArrowStreamReader CreateReader(byte[] data, bool file, MemoryAllocator allocator)
+        private static ArrowStreamReader CreateReader(byte[] data, bool file, Body body, MemoryAllocator allocator)
         {
             var stream = new MemoryStream(data);
             return file
-                ? new ArrowFileReader(stream, allocator, new DeflateCodecFactory(), leaveOpen: false)
-                : new ArrowStreamReader(stream, allocator, new DeflateCodecFactory(), leaveOpen: false);
+                ? new ArrowFileReader(stream, allocator, Codecs(body), leaveOpen: false)
+                : new ArrowStreamReader(stream, allocator, Codecs(body), leaveOpen: false);
         }
 
+        private static DeflateCodecFactory Codecs(Body body) =>
+            new DeflateCodecFactory { Incompressible = body == Body.StoredUncompressed };
+
         /// <summary>
-        /// Compresses with Deflate, whatever codec type is requested.
+        /// Compresses with Deflate, whatever codec type is requested. When incompressible, its
+        /// output is always larger than its input, so the writer stores buffers uncompressed and
+        /// the reader never decompresses one.
         /// </summary>
         private sealed class DeflateCodecFactory : ICompressionCodecFactory
         {
-            public ICompressionCodec CreateCodec(CompressionCodecType compressionCodecType) => new DeflateCodec();
+            public bool Incompressible { get; set; }
 
-            public ICompressionCodec CreateCodec(CompressionCodecType compressionCodecType, int? compressionLevel) => new DeflateCodec();
+            public ICompressionCodec CreateCodec(CompressionCodecType compressionCodecType) => new DeflateCodec(Incompressible);
+
+            public ICompressionCodec CreateCodec(CompressionCodecType compressionCodecType, int? compressionLevel) => new DeflateCodec(Incompressible);
 
             private sealed class DeflateCodec : ICompressionCodec
             {
+                private readonly bool _incompressible;
+
+                public DeflateCodec(bool incompressible)
+                {
+                    _incompressible = incompressible;
+                }
+
                 public void Compress(ReadOnlyMemory<byte> source, Stream destination)
                 {
+                    if (_incompressible)
+                    {
+                        destination.Write(new byte[source.Length + 1], 0, source.Length + 1);
+                        return;
+                    }
+
                     using var deflate = new DeflateStream(destination, CompressionLevel.Fastest, leaveOpen: true);
                     deflate.Write(source.ToArray(), 0, source.Length);
                 }
 
                 public int Decompress(ReadOnlyMemory<byte> source, Memory<byte> destination)
                 {
+                    if (_incompressible)
+                    {
+                        // Empty buffers are still passed here, with an uncompressed length of zero
+                        if (!destination.IsEmpty)
+                        {
+                            throw new InvalidOperationException("Nothing was compressed, so nothing should be decompressed.");
+                        }
+                        return 0;
+                    }
+
                     using var deflate = new DeflateStream(new MemoryStream(source.ToArray()), CompressionMode.Decompress);
                     byte[] output = new byte[destination.Length];
                     int total = 0;
