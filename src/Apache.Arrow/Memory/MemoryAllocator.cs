@@ -57,6 +57,11 @@ namespace Apache.Arrow.Memory
         /// to the pool while a span over it is still in use.
         /// </para>
         /// <para>
+        /// This must describe the memory truthfully. An allocator that reports
+        /// <see cref="AllocationLifetime.GarbageCollected"/> or <see cref="AllocationLifetime.CallerOwned"/>
+        /// must not return owners that free or recycle their memory from a finalizer of their own.
+        /// </para>
+        /// <para>
         /// The default is <see cref="AllocationLifetime.Finalized"/>, which is how buffers from
         /// every allocator have always behaved, so existing allocators are unaffected. Overrides
         /// must not return <see cref="AllocationLifetime.Unspecified"/>.

@@ -38,6 +38,13 @@ namespace Apache.Arrow.Memory
     /// Only <see cref="Finalized"/> causes Arrow to release memory from a finalizer. With the other
     /// lifetimes, Arrow releases memory only when the last buffer using it is disposed.
     /// </para>
+    /// <para>
+    /// The lifetime controls only Arrow's own finalizer, not any finalizer of the memory's owner.
+    /// The guarantees of <see cref="GarbageCollected"/> and <see cref="CallerOwned"/> therefore hold
+    /// only if neither the owner nor anything behind it frees or recycles the memory from a
+    /// finalizer of its own. For example, memory from <see cref="NativeMemoryAllocator"/> is freed
+    /// by its own finalizer once unreachable, so it is <see cref="Finalized"/> however it is wrapped.
+    /// </para>
     /// </remarks>
     public enum AllocationLifetime
     {
