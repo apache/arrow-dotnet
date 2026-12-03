@@ -170,8 +170,11 @@ namespace Apache.Arrow.Ipc
                                 $"Cannot read batch. Message body of {rb.Length} rows is out of range.");
                         }
 
+                        // Read the metadata first: the arrays can hold decompressed buffers, which
+                        // nothing would release if reading the metadata failed after them.
+                        IReadOnlyDictionary<string, string> metadata = ReadMessageCustomMetadata(message);
                         List<IArrowArray> arrays = BuildArrays(message.Version, Schema, bodyByteBuffer, rb);
-                        LastBatchCustomMetadata = ReadMessageCustomMetadata(message);
+                        LastBatchCustomMetadata = metadata;
                         RecordBatch batch = new RecordBatch(Schema, memoryOwner, arrays, (int)rb.Length);
                         bodyKept = true;
                         return batch;

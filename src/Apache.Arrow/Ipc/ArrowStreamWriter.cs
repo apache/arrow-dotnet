@@ -692,25 +692,35 @@ namespace Apache.Arrow.Ipc
                 }
                 else
                 {
-                    // See format/Message.fbs, and the BUFFER BodyCompressionMethod for documentation on how
-                    // compressed buffers are stored.
-                    int newBufferLength = UncompressedLengthSize + buffer.Length;
-                    bufferOwner = _allocator.Allocate(newBufferLength);
+                    try
+                    {
+                        // See format/Message.fbs, and the BUFFER BodyCompressionMethod for documentation on how
+                        // compressed buffers are stored.
+                        int newBufferLength = UncompressedLengthSize + buffer.Length;
+                        bufferOwner = _allocator.Allocate(newBufferLength);
 
-                    if (TryCompress(buffer, bufferOwner.Memory.Slice(UncompressedLengthSize, buffer.Length), out int bytesWritten))
-                    {
-                        // Write the uncompressed length to the start of the buffer
-                        BinaryPrimitives.WriteInt64LittleEndian(bufferOwner.Memory.Span, buffer.Length);
-                        bufferToWrite = bufferOwner.Memory.Slice(0, bytesWritten + UncompressedLengthSize);
+                        if (TryCompress(buffer, bufferOwner.Memory.Slice(UncompressedLengthSize, buffer.Length), out int bytesWritten))
+                        {
+                            // Write the uncompressed length to the start of the buffer
+                            BinaryPrimitives.WriteInt64LittleEndian(bufferOwner.Memory.Span, buffer.Length);
+                            bufferToWrite = bufferOwner.Memory.Slice(0, bytesWritten + UncompressedLengthSize);
+                        }
+                        else
+                        {
+                            // TryCompress failed, because the buffer is too small.
+                            // If the compressed buffer is larger than the uncompressed buffer, use the uncompressed
+                            // buffer instead, and indicate this by setting the uncompressed length to -1
+                            BinaryPrimitives.WriteInt64LittleEndian(bufferOwner.Memory.Span, -1);
+                            buffer.CopyTo(bufferOwner.Memory.Slice(UncompressedLengthSize));
+                            bufferToWrite = bufferOwner.Memory.Slice(0, newBufferLength);
+                        }
                     }
-                    else
+                    catch
                     {
-                        // TryCompress failed, because the buffer is too small.
-                        // If the compressed buffer is larger than the uncompressed buffer, use the uncompressed
-                        // buffer instead, and indicate this by setting the uncompressed length to -1
-                        BinaryPrimitives.WriteInt64LittleEndian(bufferOwner.Memory.Span, -1);
-                        buffer.CopyTo(bufferOwner.Memory.Slice(UncompressedLengthSize));
-                        bufferToWrite = bufferOwner.Memory.Slice(0, newBufferLength);
+                        // Nothing has taken either buffer yet
+                        bufferOwner?.Dispose();
+                        localBufferOwner?.Dispose();
+                        throw;
                     }
                     // the local source buffer owner can be disposed, its memory was copied
                     localBufferOwner?.Dispose();

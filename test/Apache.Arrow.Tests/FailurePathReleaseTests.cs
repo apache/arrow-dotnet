@@ -120,11 +120,13 @@ namespace Apache.Arrow.Tests
 
         public static TheoryData<int, bool> DecompressionFailures()
         {
-            // The batch has three compressed buffers: the values of "a", then of the struct's
-            // children "x" and "y". Fail on each, so that earlier fields, earlier siblings and
-            // nothing at all have been read when it fails.
+            // The writer compresses every buffer, including the empty validity buffers, so the
+            // reader decompresses ten: the validity and values of "a"; the validity of "s"; the
+            // validity and values of its children "x" and "y"; and the validity, offsets and data
+            // of "t". Fail on each, so that every combination of earlier fields, earlier siblings,
+            // and buffers of the same field has been read when it fails.
             var data = new TheoryData<int, bool>();
-            foreach (int failOn in new[] { 1, 2, 3 })
+            foreach (int failOn in Enumerable.Range(1, 10))
             {
                 data.Add(failOn, false);
                 data.Add(failOn, true);
@@ -238,6 +240,48 @@ namespace Apache.Arrow.Tests
                 data.Add(bytesBeforeEnd, true);
             }
             return data;
+        }
+
+        public static TheoryData<int, bool> CompressionFailures()
+        {
+            // The writer compresses five non-empty buffers: the values of "a", "x" and "y", and the
+            // offsets and data of "t". The offsets of "t" are rewritten into a temporary buffer,
+            // because "t" is sliced.
+            var data = new TheoryData<int, bool>();
+            foreach (int failOn in Enumerable.Range(1, 5))
+            {
+                data.Add(failOn, false);
+                data.Add(failOn, true);
+            }
+            return data;
+        }
+
+        [Theory]
+        [MemberData(nameof(CompressionFailures))]
+        public async Task WritingReleasesTemporaryBuffersWhenCompressionFails(int failOnCall, bool async)
+        {
+            var allocator = new TestMemoryAllocator();
+            var codecs = new DeflateCodecFactory { FailOnCompressCall = failOnCall };
+            var options = new IpcOptions { CompressionCodec = CompressionCodecType.Zstd, CompressionCodecFactory = codecs };
+
+            using (RecordBatch batch = CreateBatch())
+            using (var writer = new ArrowStreamWriter(new MemoryStream(), batch.Schema, leaveOpen: false, options, allocator))
+            {
+                await Assert.ThrowsAsync<InvalidDataException>(async () =>
+                {
+                    if (async)
+                    {
+                        await writer.WriteRecordBatchAsync(batch);
+                    }
+                    else
+                    {
+                        writer.WriteRecordBatch(batch);
+                    }
+                });
+            }
+
+            Assert.Equal(failOnCall, codecs.CompressCalls);
+            Assert.Equal(0, allocator.Rented);
         }
 
         [Theory]
@@ -358,13 +402,19 @@ namespace Apache.Arrow.Tests
             async ? await reader.ReadNextRecordBatchAsync() : reader.ReadNextRecordBatch();
 
         /// <summary>
-        /// Compresses with Deflate, ignoring the codec type, and can fail on a chosen decompression.
+        /// Compresses with Deflate, ignoring the codec type, and can fail on a chosen compression or
+        /// decompression.
         /// </summary>
         private sealed class DeflateCodecFactory : ICompressionCodecFactory
         {
+            private int _compressCalls;
             private int _decompressCalls;
 
+            public int FailOnCompressCall { get; set; }
+
             public int FailOnDecompressCall { get; set; }
+
+            public int CompressCalls => Volatile.Read(ref _compressCalls);
 
             public int DecompressCalls => Volatile.Read(ref _decompressCalls);
 
@@ -384,6 +434,11 @@ namespace Apache.Arrow.Tests
 
                 public void Compress(ReadOnlyMemory<byte> source, Stream destination)
                 {
+                    if (Interlocked.Increment(ref _factory._compressCalls) == _factory.FailOnCompressCall)
+                    {
+                        throw new InvalidDataException("Simulated compression failure");
+                    }
+
                     using var deflate = new DeflateStream(destination, CompressionLevel.Fastest, leaveOpen: true);
                     deflate.Write(source.ToArray(), 0, source.Length);
                 }
