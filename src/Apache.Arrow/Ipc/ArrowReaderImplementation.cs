@@ -171,10 +171,10 @@ namespace Apache.Arrow.Ipc
                         // Read the metadata first: the arrays can hold decompressed buffers, which
                         // nothing would release if reading the metadata failed after them.
                         IReadOnlyDictionary<string, string> metadata = ReadMessageCustomMetadata(message);
-                        List<IArrowArray> arrays = BuildArrays(message.Version, Schema, bodyByteBuffer, rb);
-                        LastBatchCustomMetadata = metadata;
-                        RecordBatch batch = new RecordBatch(Schema, memoryOwner, arrays, (int)rb.Length);
+                        // Takes ownership of the body, including on failure.
                         bodyKept = true;
+                        RecordBatch batch = ReadRecordBatch(message.Version, rb, bodyByteBuffer, memoryOwner);
+                        LastBatchCustomMetadata = metadata;
                         return batch;
                     default:
                         // NOTE: Skip unsupported message type
@@ -212,6 +212,34 @@ namespace Apache.Arrow.Ipc
         internal static ByteBuffer CreateByteBuffer(ReadOnlyMemory<byte> buffer)
         {
             return new ByteBuffer(new ReadOnlyMemoryBufferAllocator(buffer), 0);
+        }
+
+        /// <summary>
+        /// Builds a record batch whose buffers hold references to the message body, so that anything
+        /// that shares them, such as a slice, a retained array or an exported array, keeps the body
+        /// alive after the batch is disposed. The batch holds a reference of its own, which it
+        /// releases when it is disposed.
+        /// </summary>
+        /// <param name="memoryOwner">
+        /// The message body, of which this takes ownership, including on failure.
+        /// </param>
+        private RecordBatch ReadRecordBatch(
+            MetadataVersion version,
+            Flatbuf.RecordBatch recordBatch,
+            ByteBuffer bodyByteBuffer,
+            IMemoryOwner<byte> memoryOwner)
+        {
+            MessageBody body = memoryOwner == null ? null : new MessageBody(memoryOwner, _allocator.Lifetime);
+            try
+            {
+                List<IArrowArray> arrays = BuildArrays(version, Schema, bodyByteBuffer, recordBatch, body);
+                return new RecordBatch(Schema, body?.Retain(), arrays, (int)recordBatch.Length);
+            }
+            finally
+            {
+                // The batch and its buffers hold their own references to the body.
+                body?.Release();
+            }
         }
 
         private void ReadDictionaryBatch(

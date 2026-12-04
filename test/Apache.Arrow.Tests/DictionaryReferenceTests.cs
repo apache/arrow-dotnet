@@ -254,7 +254,7 @@ namespace Apache.Arrow.Tests
         /// output is always larger than its input, so the writer stores buffers uncompressed and
         /// the reader never decompresses one.
         /// </summary>
-        private sealed class DeflateCodecFactory : ICompressionCodecFactory
+        internal sealed class DeflateCodecFactory : ICompressionCodecFactory
         {
             public bool Incompressible { get; set; }
 

@@ -25,7 +25,8 @@ namespace Apache.Arrow.Ipc
     /// The body of an IPC message whose buffers share it by reference counting, so that the body
     /// is released once the reader and every buffer that refers to it have released it. Dictionary
     /// batches need this: a dictionary is shared by every record batch that uses it, and can
-    /// outlive the reader and the dictionaries that replace it.
+    /// outlive the reader and the dictionaries that replace it. Record batches need it too: their
+    /// buffers can be shared by slices, retained arrays and exported arrays that outlive the batch.
     /// </summary>
     internal sealed class MessageBody
     {
@@ -68,6 +69,11 @@ namespace Apache.Arrow.Ipc
 
             return new ArrowBuffer(_owner.Retain((int)offset, source.Length));
         }
+
+        /// <summary>
+        /// Adds a reference to the body, which is released when the returned owner is disposed.
+        /// </summary>
+        public IMemoryOwner<byte> Retain() => _owner.Retain();
 
         /// <summary>
         /// Releases the reference held since construction. Buffers created from the body keep it
