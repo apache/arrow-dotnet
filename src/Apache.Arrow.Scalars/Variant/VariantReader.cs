@@ -577,7 +577,20 @@ namespace Apache.Arrow.Scalars.Variant
         /// Materializes this variant value into a <see cref="VariantValue"/> object.
         /// Recursively materializes objects and arrays.
         /// </summary>
+        /// <exception cref="System.IO.InvalidDataException">
+        /// Objects and arrays are nested more than 128 deep, or the values of an object's
+        /// fields overlap or extend outside the object.
+        /// </exception>
         public VariantValue ToVariantValue()
+        {
+            VariantValidator.Validate(_value);
+            return Materialize();
+        }
+
+        /// <summary>
+        /// Recursively materializes a value that <see cref="VariantValidator"/> has accepted.
+        /// </summary>
+        private VariantValue Materialize()
         {
             switch (BasicType)
             {
@@ -591,7 +604,7 @@ namespace Apache.Arrow.Scalars.Variant
                     {
                         string name = obj.GetFieldName(i);
                         VariantReader fieldValue = obj.GetFieldValue(i);
-                        fields[name] = fieldValue.ToVariantValue();
+                        fields[name] = fieldValue.Materialize();
                     }
                     return VariantValue.FromObject(fields);
 
@@ -601,7 +614,7 @@ namespace Apache.Arrow.Scalars.Variant
                     for (int i = 0; i < arr.ElementCount; i++)
                     {
                         VariantReader elem = arr.GetElement(i);
-                        elements.Add(elem.ToVariantValue());
+                        elements.Add(elem.Materialize());
                     }
                     return VariantValue.FromArray(elements);
 
@@ -615,7 +628,7 @@ namespace Apache.Arrow.Scalars.Variant
 
         /// <summary>
         /// Materializes a primitive value without redundant type validation.
-        /// The caller (<see cref="ToVariantValue"/>) has already verified
+        /// The caller (<see cref="Materialize"/>) has already verified
         /// <see cref="BasicType"/> is <see cref="VariantBasicType.Primitive"/>,
         /// so we read <see cref="Data"/> directly instead of going through
         /// the public getters which would re-check the type.

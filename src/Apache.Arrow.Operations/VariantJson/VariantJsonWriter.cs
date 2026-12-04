@@ -16,9 +16,8 @@
 using System;
 #if NET8_0_OR_GREATER
 using System.Buffers;
-#else
-using System.IO;
 #endif
+using System.IO;
 using System.Text;
 using System.Text.Json;
 using Apache.Arrow.Scalars.Variant;
@@ -38,8 +37,13 @@ namespace Apache.Arrow.Operations.VariantJson
         /// <param name="value">The variant value bytes.</param>
         /// <param name="indented">Whether to produce indented (pretty-printed) JSON.</param>
         /// <returns>The JSON string representation.</returns>
+        /// <exception cref="InvalidDataException">
+        /// Objects and arrays are nested more than 128 deep, or the values of an object's
+        /// fields overlap or extend outside the object.
+        /// </exception>
         public static string ToJson(byte[] metadata, byte[] value, bool indented = false)
         {
+            VariantValidator.Validate(value);
             JsonWriterOptions writerOptions = new JsonWriterOptions { Indented = indented };
 #if NET8_0_OR_GREATER
             ArrayBufferWriter<byte> buffer = new ArrayBufferWriter<byte>();
@@ -96,8 +100,13 @@ namespace Apache.Arrow.Operations.VariantJson
         /// <param name="writer">The JSON writer to write to.</param>
         /// <param name="metadata">The variant metadata bytes.</param>
         /// <param name="value">The variant value bytes.</param>
+        /// <exception cref="InvalidDataException">
+        /// Objects and arrays are nested more than 128 deep, or the values of an object's
+        /// fields overlap or extend outside the object.
+        /// </exception>
         public static void WriteTo(Utf8JsonWriter writer, byte[] metadata, byte[] value)
         {
+            VariantValidator.Validate(value);
             VariantReader reader = new VariantReader(metadata, value);
             WriteReader(writer, reader);
         }

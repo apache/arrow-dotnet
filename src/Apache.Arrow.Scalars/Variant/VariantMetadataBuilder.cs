@@ -64,7 +64,17 @@ namespace Apache.Arrow.Scalars.Variant
         /// <see cref="Build(out int[])"/>, then pass the resulting remap to a
         /// <see cref="VariantValueWriter"/> and call <see cref="VariantValueWriter.CopyValue"/>.
         /// </summary>
+        /// <exception cref="System.IO.InvalidDataException">
+        /// Objects and arrays are nested more than 128 deep, or the values of an object's
+        /// fields overlap or extend outside the object.
+        /// </exception>
         public void CollectFieldNames(VariantReader source)
+        {
+            VariantValidator.Validate(source.Value);
+            CollectFieldNamesCore(source);
+        }
+
+        private void CollectFieldNamesCore(VariantReader source)
         {
             switch (source.BasicType)
             {
@@ -73,7 +83,7 @@ namespace Apache.Arrow.Scalars.Variant
                     for (int i = 0; i < obj.FieldCount; i++)
                     {
                         Add(obj.GetFieldName(i));
-                        CollectFieldNames(obj.GetFieldValue(i));
+                        CollectFieldNamesCore(obj.GetFieldValue(i));
                     }
                     return;
 
@@ -81,7 +91,7 @@ namespace Apache.Arrow.Scalars.Variant
                     VariantArrayReader arr = new VariantArrayReader(source.Metadata, source.Value);
                     for (int i = 0; i < arr.ElementCount; i++)
                     {
-                        CollectFieldNames(arr.GetElement(i));
+                        CollectFieldNamesCore(arr.GetElement(i));
                     }
                     return;
 
