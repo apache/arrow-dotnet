@@ -64,7 +64,8 @@ namespace Apache.Arrow.Memory
         /// <para>
         /// The default is <see cref="AllocationLifetime.Finalized"/>, which is how buffers from
         /// every allocator have always behaved, so existing allocators are unaffected. Overrides
-        /// must not return <see cref="AllocationLifetime.Unspecified"/>.
+        /// must not return <see cref="AllocationLifetime.Unspecified"/>:
+        /// <see cref="Allocate"/> throws <see cref="InvalidOperationException"/> if they do.
         /// </para>
         /// </remarks>
         public virtual AllocationLifetime Lifetime => AllocationLifetime.Finalized;
@@ -80,6 +81,15 @@ namespace Apache.Arrow.Memory
             if (length < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(length));
+            }
+
+            // Check before allocating, so that memory is never allocated that a buffer would then
+            // refuse to take ownership of.
+            AllocationLifetime lifetime = Lifetime;
+            if (!AllocationLifetimeValidation.IsValid(lifetime))
+            {
+                throw new InvalidOperationException(
+                    $"{GetType().Name}.{nameof(Lifetime)} is {lifetime}. {AllocationLifetimeValidation.InvalidMessage}");
             }
 
             if (length == 0)

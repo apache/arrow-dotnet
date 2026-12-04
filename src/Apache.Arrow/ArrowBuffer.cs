@@ -77,16 +77,7 @@ namespace Apache.Arrow
                 throw new ArgumentNullException(nameof(memoryOwner));
             }
 
-            switch (lifetime)
-            {
-                case AllocationLifetime.GarbageCollected:
-                case AllocationLifetime.CallerOwned:
-                case AllocationLifetime.Finalized:
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(lifetime), lifetime,
-                        "The memory's lifetime must be GarbageCollected, CallerOwned or Finalized.");
-            }
+            AllocationLifetimeValidation.ThrowIfInvalid(lifetime, nameof(lifetime));
 
             _handle = new SharedMemoryHandle(new SharedMemoryOwner(memoryOwner,
                 finalizeWhenUnreachable: lifetime == AllocationLifetime.Finalized));

@@ -212,12 +212,29 @@ namespace Apache.Arrow.Tests
             Assert.All(allocator.Owners, owner => Assert.True(owner.IsDisposed));
         }
 
-        [Fact]
-        public void AllocatorReportingUnspecifiedLifetimeIsRejected()
+        [Theory]
+        [InlineData(AllocationLifetime.Unspecified)]
+        [InlineData((AllocationLifetime)42)]
+        public void AllocatorReportingAnInvalidLifetimeIsRejectedBeforeAllocating(AllocationLifetime lifetime)
         {
-            var allocator = new TrackingAllocator(AllocationLifetime.Unspecified);
+            var allocator = new TrackingAllocator(lifetime);
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => new Int32Array.Builder().Append(1).Build(allocator));
+            Assert.Throws<InvalidOperationException>(() => allocator.Allocate(16));
+            Assert.Throws<InvalidOperationException>(() => new Int32Array.Builder().Append(1).Build(allocator));
+
+            // Nothing was allocated, so nothing is left for anyone to release
+            Assert.Empty(allocator.Owners);
+        }
+
+        [Theory]
+        [InlineData(AllocationLifetime.Unspecified)]
+        [InlineData((AllocationLifetime)42)]
+        public void MessageBodyReleasesTheBodyWhenTheLifetimeIsInvalid(AllocationLifetime lifetime)
+        {
+            var owner = new TrackingOwner(16);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MessageBody(owner, lifetime));
+            Assert.True(owner.IsDisposed);
         }
 
         [Fact]

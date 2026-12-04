@@ -13,6 +13,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System;
+
 namespace Apache.Arrow.Memory
 {
     /// <summary>
@@ -101,5 +103,23 @@ namespace Apache.Arrow.Memory
         /// </para>
         /// </remarks>
         Finalized = 3,
+    }
+
+    internal static class AllocationLifetimeValidation
+    {
+        public const string InvalidMessage = "The memory's lifetime must be GarbageCollected, CallerOwned or Finalized.";
+
+        public static bool IsValid(AllocationLifetime lifetime) =>
+            lifetime == AllocationLifetime.GarbageCollected ||
+            lifetime == AllocationLifetime.CallerOwned ||
+            lifetime == AllocationLifetime.Finalized;
+
+        public static void ThrowIfInvalid(AllocationLifetime lifetime, string paramName)
+        {
+            if (!IsValid(lifetime))
+            {
+                throw new ArgumentOutOfRangeException(paramName, lifetime, InvalidMessage);
+            }
+        }
     }
 }
