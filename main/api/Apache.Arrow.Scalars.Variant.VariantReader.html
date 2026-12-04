@@ -1398,7 +1398,7 @@ in big-endian (RFC 4122) byte order.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_ToVariantValue" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.ToVariantValue">
     <span dir="auto">ToVariantValue()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L580"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L585"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Materializes this variant value into a <a class="xref" href="Apache.Arrow.Scalars.Variant.VariantValue.html">VariantValue</a> object.
@@ -1424,6 +1424,14 @@ Recursively materializes objects and arrays.</p>
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.io.invaliddataexception">InvalidDataException</a></dt>
+    <dd><p>The value is malformed: for example, objects and arrays are nested more than 128
+deep, the values of an object's fields overlap, or a value runs past the space it is
+given.</p>
+</dd>
+  </dl>
 
 
 

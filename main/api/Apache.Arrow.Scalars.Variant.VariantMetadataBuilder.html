@@ -236,7 +236,7 @@ If the name already exists, returns the existing ID.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Build" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Build">
     <span dir="auto">Build()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L200"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L211"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds the binary metadata. Use this overload when you don't need the ID remap.</p>
@@ -268,7 +268,7 @@ If the name already exists, returns the existing ID.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Build_System_Int32____" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Build(System.Int32[]@)">
     <span dir="auto">Build(out int[])</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L100"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L111"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds the binary metadata with the dictionary sorted by UTF-8 byte order.</p>
@@ -308,7 +308,7 @@ idRemap[originalId] = sortedId.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_CollectFieldNames_Apache_Arrow_Scalars_Variant_VariantReader_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.CollectFieldNames(Apache.Arrow.Scalars.Variant.VariantReader)">
     <span dir="auto">CollectFieldNames(VariantReader)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L67"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L72"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Recursively walks <code class="paramref">source</code> and adds every field name it
@@ -337,6 +337,14 @@ a two-pass encode — build the metadata first, finalize it via
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.io.invaliddataexception">InvalidDataException</a></dt>
+    <dd><p>The value is malformed: for example, objects and arrays are nested more than 128
+deep, the values of an object's fields overlap, or a value runs past the space it is
+given.</p>
+</dd>
+  </dl>
 
 
 

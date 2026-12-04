@@ -267,7 +267,7 @@ implement encoders from arbitrary input formats (JSON, CBOR, etc.).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_CopyValue_Apache_Arrow_Scalars_Variant_VariantReader_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.CopyValue(Apache.Arrow.Scalars.Variant.VariantReader)">
     <span dir="auto">CopyValue(VariantReader)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L557"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L563"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Copies the variant value pointed to by <code class="paramref">source</code> into this
@@ -301,6 +301,15 @@ exist in the metadata builder used to construct this writer. Use
 the metadata-collection phase of a two-pass encode to accumulate them.</p>
 </div>
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.io.invaliddataexception">InvalidDataException</a></dt>
+    <dd><p>The value is malformed: for example, objects and arrays are nested more than 128
+deep, the values of an object's fields overlap, or a value runs past the space it is
+given. The value is checked before anything is written, so nothing has been written
+when this is thrown.</p>
+</dd>
+  </dl>
 
 
 
