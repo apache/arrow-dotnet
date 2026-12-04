@@ -996,12 +996,12 @@ namespace Apache.Arrow.Tests
         [SkippableFact]
         public async Task EarlyDisposeOfExportedBatch()
         {
-            // Reading IPC data from a Stream creates Arrow buffers backed by ReadOnlyMemory that point
-            // to slices of a single memory buffer owned by the RecordBatch (unless compression is used).
-            // Using the exported data after the RecordBatch has been disposed could cause
-            // memory corruption or access violations.
+            // Reading IPC data from a Stream creates buffers that are slices of the message body
+            // (unless compression is used). Each holds a reference to the body, so the exported
+            // data keeps it alive after the RecordBatch has been disposed.
 
             var originalBatch = GetTestRecordBatch();
+            dynamic pyBatch = GetPythonRecordBatch();
 
             using (var stream = new MemoryStream())
             {
@@ -1025,7 +1025,16 @@ namespace Apache.Arrow.Tests
                     CArrowSchema* cSchema = CArrowSchema.Create();
                     CArrowSchemaExporter.ExportSchema(batch.Schema, cSchema);
 
-                    Assert.Throws<InvalidOperationException>(() => batch.Dispose());
+                    batch.Dispose();
+
+                    long arrayPtr = ((IntPtr)cArray).ToInt64();
+                    long schemaPtr = ((IntPtr)cSchema).ToInt64();
+                    using (Py.GIL())
+                    {
+                        dynamic pa = Py.Import("pyarrow");
+                        dynamic exportedPyBatch = pa.RecordBatch._import_from_c(arrayPtr, schemaPtr);
+                        Assert.True(exportedPyBatch == pyBatch);
+                    }
 
                     CArrowArray.Free(cArray);
                     CArrowSchema.Free(cSchema);
