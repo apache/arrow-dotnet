@@ -286,6 +286,75 @@ namespace Apache.Arrow.Tests
                 Assert.Equal(0, errors);
                 original.Dispose();
             }
+
+            [Fact]
+            public void ConcurrentDisposeOfCopiesReleasesOneReference()
+            {
+                // Copies of an ArrowBuffer share one reference, so disposing several copies at once
+                // must release it only once, leaving memory that another buffer retains intact.
+                const int threadCount = 4;
+                const int iterations = 2000;
+                ArrowBuffer shared = default;
+                int errors = 0;
+
+                using var barrier = new Barrier(threadCount + 1);
+                var threads = new Thread[threadCount];
+                for (int t = 0; t < threadCount; t++)
+                {
+                    threads[t] = new Thread(() =>
+                    {
+                        for (int i = 0; i < iterations; i++)
+                        {
+                            barrier.SignalAndWait();
+                            try
+                            {
+                                ArrowBuffer copy = shared;
+                                copy.Dispose();
+                            }
+                            catch
+                            {
+                                Interlocked.Increment(ref errors);
+                            }
+                            barrier.SignalAndWait();
+                        }
+                    })
+                    {
+                        // Don't let a failed assertion leave the process waiting at the barrier.
+                        IsBackground = true,
+                    };
+                    threads[t].Start();
+                }
+
+                for (int i = 0; i < iterations; i++)
+                {
+                    var owner = new CountingMemoryOwner(64);
+                    shared = new ArrowBuffer(owner, AllocationLifetime.CallerOwned);
+                    ArrowBuffer retained = shared.Retain();
+
+                    barrier.SignalAndWait();
+                    barrier.SignalAndWait();
+
+                    Assert.Equal(0, owner.DisposeCount);
+                    retained.Dispose();
+                    Assert.Equal(1, owner.DisposeCount);
+                }
+
+                foreach (var thread in threads) thread.Join();
+                Assert.Equal(0, errors);
+            }
+
+            private sealed class CountingMemoryOwner : IMemoryOwner<byte>
+            {
+                private int _disposeCount;
+
+                public CountingMemoryOwner(int length) => Memory = new byte[length];
+
+                public Memory<byte> Memory { get; }
+
+                public int DisposeCount => Volatile.Read(ref _disposeCount);
+
+                public void Dispose() => Interlocked.Increment(ref _disposeCount);
+            }
         }
 
         public class SliceSharedTests
