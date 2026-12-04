@@ -197,6 +197,32 @@ namespace Apache.Arrow.Scalars.Tests
             AssertRejectedEverywhere(value, "out of order");
         }
 
+        [Fact]
+        public void EmptyArrayElement_IsRejected()
+        {
+            byte[] value =
+            {
+                0x03, 2,
+                0, 0, 1,       // element 0 would be [0, 0)
+                0x00,
+            };
+
+            AssertRejectedEverywhere(value, "array element 0 is empty");
+        }
+
+        [Fact]
+        public void ArrayElementEndingOutsideTheArray_IsRejected()
+        {
+            byte[] value =
+            {
+                0x03, 1,
+                0, 5,          // element 0 would be [0, 5), but there is one byte
+                0x00,
+            };
+
+            AssertRejectedEverywhere(value, "array element 0 ends outside the array");
+        }
+
         [Theory]
         [InlineData(5)]
         [InlineData(40)]

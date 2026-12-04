@@ -135,7 +135,7 @@ namespace Apache.Arrow.Scalars.Variant
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsContainer(byte header) =>
-            VariantEncodingHelper.GetBasicType(header) >= VariantBasicType.Object;
+            VariantEncodingHelper.GetBasicType(header) is VariantBasicType.Object or VariantBasicType.Array;
 
         private static void CheckDepth(int depth, int maxDepth)
         {
@@ -280,7 +280,9 @@ namespace Apache.Arrow.Scalars.Variant
                 long end = ReadUnsigned(value.Slice((int)(offsetsStart + (i + 1) * offsetSize)), offsetSize);
                 if (end <= previous || end > dataLength)
                 {
-                    throw Invalid($"array element {i} is empty, out of order or outside the array");
+                    throw end > dataLength ? Invalid($"array element {i} ends outside the array")
+                        : end < previous ? Invalid($"array offsets are out of order at element {i}")
+                        : Invalid($"array element {i} is empty");
                 }
 
                 ReadOnlySpan<byte> element = value.Slice((int)(valuesStart + previous), (int)(end - previous));
