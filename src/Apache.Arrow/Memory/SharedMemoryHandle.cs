@@ -15,6 +15,7 @@
 
 using System;
 using System.Buffers;
+using System.Threading;
 
 namespace Apache.Arrow.Memory
 {
@@ -27,12 +28,32 @@ namespace Apache.Arrow.Memory
             _owner = owner ?? throw new ArgumentNullException(nameof(owner));
         }
 
-        public Memory<byte> Memory => _owner.Memory;
+        public Memory<byte> Memory
+        {
+            get
+            {
+                // Read the owner once, so a concurrent release can't make it null after the check.
+                SharedMemoryOwner owner = _owner;
+                if (owner == null)
+                {
+                    ThrowDisposed();
+                }
+                return owner.Memory;
+            }
+        }
 
         public SharedMemoryHandle Retain()
         {
-            return _owner.Retain();
+            // Read the owner once, so a concurrent release can't make it null after the check.
+            SharedMemoryOwner owner = _owner;
+            if (owner == null)
+            {
+                ThrowDisposed();
+            }
+            return owner.Retain();
         }
+
+        private static void ThrowDisposed() => throw new ObjectDisposedException(nameof(SharedMemoryHandle));
 
         public void Dispose()
         {
@@ -47,8 +68,9 @@ namespace Apache.Arrow.Memory
 
         private void Release()
         {
-            _owner?.Release();
-            _owner = null;
+            // Copies of an ArrowBuffer share this handle, so it can be released from several
+            // threads at once. Only the first release may give up the handle's reference.
+            Interlocked.Exchange(ref _owner, null)?.Release();
         }
     }
 }
