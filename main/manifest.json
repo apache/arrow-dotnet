@@ -2673,6 +2673,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Apache.Arrow.Memory.AllocationLifetime.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Apache.Arrow.Memory.AllocationLifetime.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Apache.Arrow.Memory.AllocationLifetime",
+      "Summary": "<p sourcefile=\"api/Apache.Arrow.Memory.AllocationLifetime.yml\" sourcestartlinenumber=\"1\">Describes what happens to a block of memory if the <xref href=\"Apache.Arrow.ArrowBuffer\" data-throw-if-not-resolved=\"false\"></xref> that owns it\nis never disposed.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Apache.Arrow.Memory.INativeAllocationTracker.yml",
       "output": {
         ".html": {

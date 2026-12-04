@@ -935,6 +935,15 @@ references:
   commentId: T:Apache.Arrow.ArrowBuffer
   fullName: Apache.Arrow.ArrowBuffer
   nameWithType: ArrowBuffer
+- uid: Apache.Arrow.ArrowBuffer.#ctor(System.Buffers.IMemoryOwner{System.Byte},Apache.Arrow.Memory.AllocationLifetime)
+  name: ArrowBuffer(IMemoryOwner<byte>, AllocationLifetime)
+  href: api/Apache.Arrow.ArrowBuffer.html#Apache_Arrow_ArrowBuffer__ctor_System_Buffers_IMemoryOwner_System_Byte__Apache_Arrow_Memory_AllocationLifetime_
+  commentId: M:Apache.Arrow.ArrowBuffer.#ctor(System.Buffers.IMemoryOwner{System.Byte},Apache.Arrow.Memory.AllocationLifetime)
+  name.vb: New(IMemoryOwner(Of Byte), AllocationLifetime)
+  fullName: Apache.Arrow.ArrowBuffer.ArrowBuffer(System.Buffers.IMemoryOwner<byte>, Apache.Arrow.Memory.AllocationLifetime)
+  fullName.vb: Apache.Arrow.ArrowBuffer.New(System.Buffers.IMemoryOwner(Of Byte), Apache.Arrow.Memory.AllocationLifetime)
+  nameWithType: ArrowBuffer.ArrowBuffer(IMemoryOwner<byte>, AllocationLifetime)
+  nameWithType.vb: ArrowBuffer.New(IMemoryOwner(Of Byte), AllocationLifetime)
 - uid: Apache.Arrow.ArrowBuffer.#ctor(System.ReadOnlyMemory{System.Byte})
   name: ArrowBuffer(ReadOnlyMemory<byte>)
   href: api/Apache.Arrow.ArrowBuffer.html#Apache_Arrow_ArrowBuffer__ctor_System_ReadOnlyMemory_System_Byte__
@@ -17228,6 +17237,36 @@ references:
   commentId: N:Apache.Arrow.Memory
   fullName: Apache.Arrow.Memory
   nameWithType: Apache.Arrow.Memory
+- uid: Apache.Arrow.Memory.AllocationLifetime
+  name: AllocationLifetime
+  href: api/Apache.Arrow.Memory.AllocationLifetime.html
+  commentId: T:Apache.Arrow.Memory.AllocationLifetime
+  fullName: Apache.Arrow.Memory.AllocationLifetime
+  nameWithType: AllocationLifetime
+- uid: Apache.Arrow.Memory.AllocationLifetime.CallerOwned
+  name: CallerOwned
+  href: api/Apache.Arrow.Memory.AllocationLifetime.html#Apache_Arrow_Memory_AllocationLifetime_CallerOwned
+  commentId: F:Apache.Arrow.Memory.AllocationLifetime.CallerOwned
+  fullName: Apache.Arrow.Memory.AllocationLifetime.CallerOwned
+  nameWithType: AllocationLifetime.CallerOwned
+- uid: Apache.Arrow.Memory.AllocationLifetime.Finalized
+  name: Finalized
+  href: api/Apache.Arrow.Memory.AllocationLifetime.html#Apache_Arrow_Memory_AllocationLifetime_Finalized
+  commentId: F:Apache.Arrow.Memory.AllocationLifetime.Finalized
+  fullName: Apache.Arrow.Memory.AllocationLifetime.Finalized
+  nameWithType: AllocationLifetime.Finalized
+- uid: Apache.Arrow.Memory.AllocationLifetime.GarbageCollected
+  name: GarbageCollected
+  href: api/Apache.Arrow.Memory.AllocationLifetime.html#Apache_Arrow_Memory_AllocationLifetime_GarbageCollected
+  commentId: F:Apache.Arrow.Memory.AllocationLifetime.GarbageCollected
+  fullName: Apache.Arrow.Memory.AllocationLifetime.GarbageCollected
+  nameWithType: AllocationLifetime.GarbageCollected
+- uid: Apache.Arrow.Memory.AllocationLifetime.Unspecified
+  name: Unspecified
+  href: api/Apache.Arrow.Memory.AllocationLifetime.html#Apache_Arrow_Memory_AllocationLifetime_Unspecified
+  commentId: F:Apache.Arrow.Memory.AllocationLifetime.Unspecified
+  fullName: Apache.Arrow.Memory.AllocationLifetime.Unspecified
+  nameWithType: AllocationLifetime.Unspecified
 - uid: Apache.Arrow.Memory.INativeAllocationTracker
   name: INativeAllocationTracker
   href: api/Apache.Arrow.Memory.INativeAllocationTracker.html
@@ -17339,6 +17378,19 @@ references:
   commentId: F:Apache.Arrow.Memory.MemoryAllocator.DefaultAlignment
   fullName: Apache.Arrow.Memory.MemoryAllocator.DefaultAlignment
   nameWithType: MemoryAllocator.DefaultAlignment
+- uid: Apache.Arrow.Memory.MemoryAllocator.Lifetime
+  name: Lifetime
+  href: api/Apache.Arrow.Memory.MemoryAllocator.html#Apache_Arrow_Memory_MemoryAllocator_Lifetime
+  commentId: P:Apache.Arrow.Memory.MemoryAllocator.Lifetime
+  fullName: Apache.Arrow.Memory.MemoryAllocator.Lifetime
+  nameWithType: MemoryAllocator.Lifetime
+- uid: Apache.Arrow.Memory.MemoryAllocator.Lifetime*
+  name: Lifetime
+  href: api/Apache.Arrow.Memory.MemoryAllocator.html#Apache_Arrow_Memory_MemoryAllocator_Lifetime_
+  commentId: Overload:Apache.Arrow.Memory.MemoryAllocator.Lifetime
+  isSpec: "True"
+  fullName: Apache.Arrow.Memory.MemoryAllocator.Lifetime
+  nameWithType: MemoryAllocator.Lifetime
 - uid: Apache.Arrow.Memory.MemoryAllocator.Statistics
   name: Statistics
   href: api/Apache.Arrow.Memory.MemoryAllocator.html#Apache_Arrow_Memory_MemoryAllocator_Statistics

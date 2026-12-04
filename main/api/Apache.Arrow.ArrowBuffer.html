@@ -151,6 +151,67 @@ Struct ArrowBuffer  <a class="header-action link-secondary" title="View source" 
 
   <a id="Apache_Arrow_ArrowBuffer__ctor_" data-uid="Apache.Arrow.ArrowBuffer.#ctor*"></a>
 
+  <h3 id="Apache_Arrow_ArrowBuffer__ctor_System_Buffers_IMemoryOwner_System_Byte__Apache_Arrow_Memory_AllocationLifetime_" data-uid="Apache.Arrow.ArrowBuffer.#ctor(System.Buffers.IMemoryOwner{System.Byte},Apache.Arrow.Memory.AllocationLifetime)">
+  ArrowBuffer(IMemoryOwner&lt;byte&gt;, AllocationLifetime)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Creates a buffer that takes ownership of <code class="paramref">memoryOwner</code>, without copying
+its memory.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ArrowBuffer(IMemoryOwner&lt;byte&gt; memoryOwner, AllocationLifetime lifetime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>memoryOwner</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.buffers.imemoryowner-1">IMemoryOwner</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
+    <dd><p>The owner of the buffer's memory. Its <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.buffers.imemoryowner-1.memory">Memory</a> must not change
+while the buffer uses it, and the contents must not be modified once arrays use them.</p>
+</dd>
+    <dt><code>lifetime</code> <a class="xref" href="Apache.Arrow.Memory.AllocationLifetime.html">AllocationLifetime</a></dt>
+    <dd><p>What happens to the memory if the buffer is never disposed. With
+<a class="xref" href="Apache.Arrow.Memory.AllocationLifetime.html#Apache_Arrow_Memory_AllocationLifetime_Finalized">Finalized</a>, the owner is disposed from a finalizer, on the
+finalizer thread; with any other lifetime, it is disposed only when the buffer is. See
+<a class="xref" href="Apache.Arrow.Memory.AllocationLifetime.html">AllocationLifetime</a>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section" id="Apache_Arrow_ArrowBuffer__ctor_System_Buffers_IMemoryOwner_System_Byte__Apache_Arrow_Memory_AllocationLifetime__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+The buffer and every buffer created from it with <a class="xref" href="Apache.Arrow.ArrowBuffer.html#Apache_Arrow_ArrowBuffer_Retain">Retain()</a> share the memory.
+The owner is disposed when the last of them is disposed. Because <a class="xref" href="Apache.Arrow.ArrowBuffer.html">ArrowBuffer</a>
+is a struct, copies of it share a single reference, so dispose only one of them.
+</p>
+<p>
+Arrow recommends aligning buffers to 64 bytes, and some consumers of the C Data
+Interface rely on alignment. Aligning the memory is the caller's responsibility.
+</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentnullexception">ArgumentNullException</a></dt>
+    <dd><p><code class="paramref">memoryOwner</code> is null.</p>
+</dd>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p><code class="paramref">lifetime</code> is <a class="xref" href="Apache.Arrow.Memory.AllocationLifetime.html#Apache_Arrow_Memory_AllocationLifetime_Unspecified">Unspecified</a> or not defined.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Apache_Arrow_ArrowBuffer__ctor_" data-uid="Apache.Arrow.ArrowBuffer.#ctor*"></a>
+
   <h3 id="Apache_Arrow_ArrowBuffer__ctor_System_ReadOnlyMemory_System_Byte__" data-uid="Apache.Arrow.ArrowBuffer.#ctor(System.ReadOnlyMemory{System.Byte})">
   ArrowBuffer(ReadOnlyMemory&lt;byte&gt;)
   <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L30"><i class="bi bi-code-slash"></i></a>
@@ -219,7 +280,7 @@ Struct ArrowBuffer  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Apache_Arrow_ArrowBuffer_IsEmpty" data-uid="Apache.Arrow.ArrowBuffer.IsEmpty">
   IsEmpty
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L51"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L96"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -250,7 +311,7 @@ Struct ArrowBuffer  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Apache_Arrow_ArrowBuffer_Length" data-uid="Apache.Arrow.ArrowBuffer.Length">
   Length
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L98"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -281,7 +342,7 @@ Struct ArrowBuffer  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Apache_Arrow_ArrowBuffer_Memory" data-uid="Apache.Arrow.ArrowBuffer.Memory">
   Memory
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L48"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L93"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -312,7 +373,7 @@ Struct ArrowBuffer  <a class="header-action link-secondary" title="View source" 
 
   <h3 id="Apache_Arrow_ArrowBuffer_Span" data-uid="Apache.Arrow.ArrowBuffer.Span">
   Span
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L107"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a read-only span over the buffer contents.</p>
@@ -352,7 +413,7 @@ Ensure the ArrowBuffer instance remains rooted and undisposed while using this s
 
   <h3 id="Apache_Arrow_ArrowBuffer_Clone_Apache_Arrow_Memory_MemoryAllocator_" data-uid="Apache.Arrow.ArrowBuffer.Clone(Apache.Arrow.Memory.MemoryAllocator)">
   Clone(MemoryAllocator)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L82"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L127"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -388,7 +449,7 @@ Ensure the ArrowBuffer instance remains rooted and undisposed while using this s
 
   <h3 id="Apache_Arrow_ArrowBuffer_Dispose" data-uid="Apache.Arrow.ArrowBuffer.Dispose">
   Dispose()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L139"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -414,7 +475,7 @@ Ensure the ArrowBuffer instance remains rooted and undisposed while using this s
 
   <h3 id="Apache_Arrow_ArrowBuffer_Equals_Apache_Arrow_ArrowBuffer_" data-uid="Apache.Arrow.ArrowBuffer.Equals(Apache.Arrow.ArrowBuffer)">
   Equals(ArrowBuffer)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L89"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L134"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -450,7 +511,7 @@ Ensure the ArrowBuffer instance remains rooted and undisposed while using this s
 
   <h3 id="Apache_Arrow_ArrowBuffer_Retain" data-uid="Apache.Arrow.ArrowBuffer.Retain">
   Retain()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L72"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ArrowBuffer.cs/#L117"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds another reference to the memory used by this buffer. Allows a single buffer
