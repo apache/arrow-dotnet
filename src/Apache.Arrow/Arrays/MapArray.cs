@@ -55,9 +55,22 @@ namespace Apache.Arrow
             public Builder(MapType type, MemoryAllocator allocator)
             {
                 KeyBuilder = ArrowArrayBuilderFactory.Build(type.KeyField.DataType, allocator);
-                ValueBuilder = ArrowArrayBuilderFactory.Build(type.ValueField.DataType, allocator);
-                ValueOffsetsBufferBuilder = new ArrowBuffer.Builder<int>(0, allocator);
-                ValidityBufferBuilder = new ArrowBuffer.BitmapBuilder(0, allocator);
+                try
+                {
+                    ValueBuilder = ArrowArrayBuilderFactory.Build(type.ValueField.DataType, allocator);
+                    ValueOffsetsBufferBuilder = new ArrowBuffer.Builder<int>(0, allocator);
+                    ValidityBufferBuilder = new ArrowBuffer.BitmapBuilder(0, allocator);
+                }
+                catch
+                {
+                    // For example an unsupported value type, or an allocator that has run out of
+                    // its budget. No builder is returned for the caller to dispose, so release what
+                    // the key builder has allocated.
+                    (KeyBuilder as IDisposable)?.Dispose();
+                    (ValueBuilder as IDisposable)?.Dispose();
+                    ValueOffsetsBufferBuilder?.Dispose();
+                    throw;
+                }
                 DataType = type;
             }
 

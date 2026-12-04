@@ -653,7 +653,7 @@ namespace Apache.Arrow.Tests
 
         public static TheoryData<string> LeafBuilders => new TheoryData<string>
         {
-            "Int32", "Boolean", "String", "LargeString", "Decimal128", "TimestampWithOffset", "Variant", "RunEndEncoded",
+            "Int32", "Boolean", "String", "LargeString", "BinaryView", "Decimal128", "TimestampWithOffset", "Variant", "RunEndEncoded",
         };
 
         [Theory]
@@ -684,6 +684,59 @@ namespace Apache.Arrow.Tests
             }
         }
 
+        [Fact]
+        public void BuildingAnArrayOfTheWrongTypeReleasesWhatWasBuilt()
+        {
+            // The array checks its data type only after the builder has built its buffers.
+            Run(allocator =>
+            {
+                using BinaryViewArray.Builder builder = new BinaryViewArray.Builder(Int32Type.Default, allocator);
+                builder.Append(new byte[16]).AppendNull();
+
+                Assert.ThrowsAny<ArgumentException>(() => builder.Build(allocator));
+            });
+        }
+
+        public static TheoryData<string> MultiChildBuilders => new TheoryData<string> { "Map", "Variant" };
+
+        [Theory]
+        [MemberData(nameof(MultiChildBuilders))]
+        public void ConstructingABuilderWithAnAllocatorThatRunsOutReleasesWhatWasAllocated(string kind)
+        {
+            // These builders create several children, and more than one of them allocates as it is
+            // created. If a later one fails, no builder is returned for the caller to dispose.
+            TrackingAllocator counter = new TrackingAllocator();
+            ((IDisposable)CreateBuilder(kind, counter)).Dispose();
+            int allocations = counter.Allocations;
+            Assert.True(allocations > 1, $"{kind} should allocate in more than one child.");
+
+            for (int failOn = 2; failOn <= allocations; failOn++)
+            {
+                int failure = failOn;
+                Run(allocator =>
+                {
+                    allocator.FailOnAllocation = failure;
+                    Assert.Throws<OutOfMemoryException>(() => CreateBuilder(kind, allocator));
+                });
+            }
+        }
+
+        [Fact]
+        public void ConstructingAMapBuilderWithAnUnsupportedValueTypeReleasesTheKeyBuilder()
+        {
+            // The key builder allocates its first offset before the value type is rejected.
+            StructType unsupported = new StructType(new[] { new Field("f", Int32Type.Default, true) });
+
+            Run(allocator => Assert.Throws<NotSupportedException>(
+                () => new MapArray.Builder(new MapType(StringType.Default, unsupported), allocator)));
+        }
+
+        private static object CreateBuilder(string kind, MemoryAllocator allocator) => kind switch
+        {
+            "Map" => new MapArray.Builder(new MapType(StringType.Default, StringType.Default), allocator),
+            _ => new VariantArray.Builder(allocator),
+        };
+
         /// <summary>
         /// Fills a builder whose working memory comes from <paramref name="working"/>, builds it
         /// into <paramref name="target"/>, and disposes the builder.
@@ -711,6 +764,12 @@ namespace Apache.Arrow.Tests
                     using (LargeStringArray.Builder b = new LargeStringArray.Builder(working))
                     {
                         return b.Append("a").AppendNull().Build(target);
+                    }
+                case "BinaryView":
+                    using (BinaryViewArray.Builder b = new BinaryViewArray.Builder(BinaryViewType.Default, working))
+                    {
+                        // Long enough not to be inlined in its view, so the builder has a data buffer
+                        return b.Append(new byte[16]).AppendNull().Build(target);
                     }
                 case "Decimal128":
                     using (Decimal128Array.Builder b = new Decimal128Array.Builder(new Decimal128Type(10, 2), working))

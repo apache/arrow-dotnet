@@ -406,8 +406,20 @@ namespace Apache.Arrow
             public Builder(MemoryAllocator allocator)
             {
                 _metadataBuilder = new BinaryArray.Builder(BinaryType.Default, allocator);
-                _valueBuilder = new BinaryArray.Builder(BinaryType.Default, allocator);
-                _validityBuilder = new ArrowBuffer.BitmapBuilder(0, allocator);
+                try
+                {
+                    _valueBuilder = new BinaryArray.Builder(BinaryType.Default, allocator);
+                    _validityBuilder = new ArrowBuffer.BitmapBuilder(0, allocator);
+                }
+                catch
+                {
+                    // Each binary builder allocates its first offset, so an allocator that has run
+                    // out of its budget can fail the second. No builder is returned for the caller to
+                    // dispose, so release what the first has allocated.
+                    _metadataBuilder.Dispose();
+                    _valueBuilder?.Dispose();
+                    throw;
+                }
             }
 
             /// <summary>
