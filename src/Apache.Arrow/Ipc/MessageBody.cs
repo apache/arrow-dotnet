@@ -71,11 +71,6 @@ namespace Apache.Arrow.Ipc
         }
 
         /// <summary>
-        /// Adds a reference to the body, which is released when the returned owner is disposed.
-        /// </summary>
-        public IMemoryOwner<byte> Retain() => _owner.Retain();
-
-        /// <summary>
         /// Releases the reference held since construction. Buffers created from the body keep it
         /// alive until they are disposed too.
         /// </summary>

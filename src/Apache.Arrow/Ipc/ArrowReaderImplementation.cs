@@ -233,11 +233,12 @@ namespace Apache.Arrow.Ipc
             try
             {
                 List<IArrowArray> arrays = BuildArrays(version, Schema, bodyByteBuffer, recordBatch, body);
-                return new RecordBatch(Schema, body?.Retain(), arrays, (int)recordBatch.Length);
+                return new RecordBatch(Schema, memoryOwner: null, arrays, (int)recordBatch.Length);
             }
             finally
             {
-                // The batch and its buffers hold their own references to the body.
+                // Each buffer that views the body holds its own reference to it. A compressed body
+                // is viewed only by buffers stored uncompressed, so it is often released here.
                 body?.Release();
             }
         }

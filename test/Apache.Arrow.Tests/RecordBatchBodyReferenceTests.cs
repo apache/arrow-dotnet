@@ -273,6 +273,34 @@ namespace Apache.Arrow.Tests
         }
 
         [Theory]
+        [InlineData(Source.MemoryStream)]
+        [InlineData(Source.Stream)]
+        [InlineData(Source.File)]
+        public void ACompressedBodyIsReleasedOnceEveryBufferIsDecompressed(Source source)
+        {
+            // Zeros compress well, so the writer compresses every buffer and none views the body
+            var schema = new Schema.Builder().Field(f => f.Name("i").DataType(Int32Type.Default)).Build();
+            using Int32Array zeros = new Int32Array.Builder().AppendRange(new int[1000]).Build();
+            var options = new IpcOptions { CompressionCodec = CompressionCodecType.Zstd, CompressionCodecFactory = Codecs(Body.Compressed) };
+            var stream = new MemoryStream();
+            using (ArrowStreamWriter writer = source == Source.File
+                ? new ArrowFileWriter(stream, schema, leaveOpen: true, options)
+                : new ArrowStreamWriter(stream, schema, leaveOpen: true, options))
+            {
+                writer.WriteRecordBatch(new RecordBatch(schema, new IArrowArray[] { zeros }, zeros.Length));
+                writer.WriteEnd();
+            }
+
+            var allocator = new TestMemoryAllocator();
+            using ArrowStreamReader reader = CreateReader(stream.ToArray(), source, Body.Compressed, allocator);
+            using RecordBatch batch = reader.ReadNextRecordBatch();
+
+            // Only the decompressed values remain
+            Assert.Equal(1, allocator.Rented);
+            Assert.All(((Int32Array)batch.Column(0)).Values.ToArray(), value => Assert.Equal(0, value));
+        }
+
+        [Theory]
         [MemberData(nameof(Formats))]
         public void ReadingIntoUnzeroedMemoryGivesTheSameValues(Source source, Body body)
         {
