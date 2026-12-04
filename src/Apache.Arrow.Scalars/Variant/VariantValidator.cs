@@ -234,6 +234,11 @@ namespace Apache.Arrow.Scalars.Variant
 
             long dataLength = value.Length - valuesStart;
             long previous = ReadUnsigned(value.Slice((int)offsetsStart), offsetSize);
+            if (previous > dataLength)
+            {
+                throw Invalid("the first array offset is outside the array");
+            }
+
             for (long i = 0; i < count; i++)
             {
                 long end = ReadUnsigned(value.Slice((int)(offsetsStart + (i + 1) * offsetSize)), offsetSize);
@@ -375,8 +380,9 @@ namespace Apache.Arrow.Scalars.Variant
 
         /// <summary>
         /// True for an empty object or array that ends without its single offset. The spec
-        /// requires that offset and our writer always emits it, but the readers have always
-        /// accepted the shorter form when nothing follows it, so we keep accepting it.
+        /// requires that offset and writers emit it, but the readers have always accepted the
+        /// shorter form at the end of a value, so we keep accepting it there. Where another
+        /// value follows, its first byte is read as the offset, as the spec says it should be.
         /// </summary>
         private static bool IsBareEmptyContainer(ReadOnlySpan<byte> value, long count, long offsetsStart, int offsetSize) =>
             count == 0 && value.Length < offsetsStart + offsetSize;

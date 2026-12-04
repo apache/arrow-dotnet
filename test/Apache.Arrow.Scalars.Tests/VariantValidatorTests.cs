@@ -229,6 +229,34 @@ namespace Apache.Arrow.Scalars.Tests
         }
 
         [Fact]
+        public void EmptyArrayWithOffsetOutsideTheArray_IsRejected()
+        {
+            byte[] value =
+            {
+                0x03, 0,       // array, 1-byte offsets, no elements
+                0xFF,          // its only offset points past the end
+            };
+
+            AssertRejectedEverywhere(value, "outside the array");
+        }
+
+        [Fact]
+        public void EmptyObjectWithoutItsOffset_IsRejectedWhenAnotherValueFollows()
+        {
+            // {"a": {}, "b": null}, but a's value omits the offset the spec requires, so the
+            // first byte of b's value is read as that offset and a overlaps b.
+            byte[] value =
+            {
+                ObjectHeader(1), 2, 0, 1,
+                0, 2, 3,
+                ObjectHeader(1), 0,    // a: an empty object without its offset
+                0x00,                  // b: null
+            };
+
+            AssertRejectedEverywhere(value, "overlap");
+        }
+
+        [Fact]
         public void ValidatorAcceptsTheSharedTestVectors()
         {
             VariantValidator.Validate(TestVectors.ObjectEmpty);
