@@ -296,6 +296,7 @@ namespace Apache.Arrow.Tests
                 const int iterations = 2000;
                 ArrowBuffer shared = default;
                 int errors = 0;
+                int failures = 0;
 
                 using var barrier = new Barrier(threadCount + 1);
                 var threads = new Thread[threadCount];
@@ -317,14 +318,12 @@ namespace Apache.Arrow.Tests
                             }
                             barrier.SignalAndWait();
                         }
-                    })
-                    {
-                        // Don't let a failed assertion leave the process waiting at the barrier.
-                        IsBackground = true,
-                    };
+                    });
                     threads[t].Start();
                 }
 
+                // Count failures rather than asserting here, so the workers always finish their
+                // iterations and are joined before the barrier is disposed.
                 for (int i = 0; i < iterations; i++)
                 {
                     var owner = new CountingMemoryOwner(64);
@@ -334,13 +333,69 @@ namespace Apache.Arrow.Tests
                     barrier.SignalAndWait();
                     barrier.SignalAndWait();
 
-                    Assert.Equal(0, owner.DisposeCount);
+                    if (owner.DisposeCount != 0) failures++;
                     retained.Dispose();
-                    Assert.Equal(1, owner.DisposeCount);
+                    if (owner.DisposeCount != 1) failures++;
                 }
 
                 foreach (var thread in threads) thread.Join();
                 Assert.Equal(0, errors);
+                Assert.Equal(0, failures);
+            }
+
+            [Fact]
+            public void RetainRacingWithDisposeKeepsTheLength()
+            {
+                // While another buffer keeps the memory alive, retaining a buffer that is being
+                // disposed on another thread either fails or returns all of the buffer, never less.
+                const int iterations = 200000;
+                ArrowBuffer source = default;
+                int wrongLength = 0;
+                int errors = 0;
+
+                using var barrier = new Barrier(2);
+                var disposer = new Thread(() =>
+                {
+                    for (int i = 0; i < iterations; i++)
+                    {
+                        barrier.SignalAndWait();
+                        try
+                        {
+                            source.Dispose();
+                        }
+                        catch
+                        {
+                            Interlocked.Increment(ref errors);
+                        }
+                        barrier.SignalAndWait();
+                    }
+                });
+                disposer.Start();
+
+                for (int i = 0; i < iterations; i++)
+                {
+                    var owner = new CountingMemoryOwner(64);
+                    source = new ArrowBuffer(owner, AllocationLifetime.CallerOwned);
+                    ArrowBuffer keepAlive = source.Retain();
+
+                    barrier.SignalAndWait();
+                    try
+                    {
+                        ArrowBuffer retained = source.Retain();
+                        if (retained.Length != 64) wrongLength++;
+                        retained.Dispose();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                    }
+                    barrier.SignalAndWait();
+
+                    keepAlive.Dispose();
+                }
+
+                disposer.Join();
+                Assert.Equal(0, errors);
+                Assert.Equal(0, wrongLength);
             }
 
             private sealed class CountingMemoryOwner : IMemoryOwner<byte>

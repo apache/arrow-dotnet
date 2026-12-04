@@ -24,6 +24,9 @@ namespace Apache.Arrow.Memory
         private SharedMemoryOwner _owner;
         private Memory<byte> _memory;
         private readonly int _start;
+        // Kept apart from _memory, which is cleared on release, so a Retain that races with
+        // release can't make a shorter slice.
+        private readonly int _length;
 
         public SharedMemoryHandle(SharedMemoryOwner owner)
             : this(owner, 0, owner?.Memory.Length ?? 0)
@@ -39,6 +42,7 @@ namespace Apache.Arrow.Memory
             _owner = owner ?? throw new ArgumentNullException(nameof(owner));
             _memory = owner.Memory.Slice(start, length);
             _start = start;
+            _length = length;
 
             if (!owner.FinalizeWhenUnreachable)
             {
@@ -68,7 +72,7 @@ namespace Apache.Arrow.Memory
             {
                 ThrowDisposed();
             }
-            return owner.Retain(_start, _memory.Length);
+            return owner.Retain(_start, _length);
         }
 
         private static void ThrowDisposed() => throw new ObjectDisposedException(nameof(SharedMemoryHandle));
