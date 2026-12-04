@@ -257,6 +257,57 @@ namespace Apache.Arrow.Scalars.Tests
         }
 
         [Fact]
+        public void ArrayElementLongerThanItsOffsetsAllow_IsRejected()
+        {
+            byte[] value =
+            {
+                0x03, 1,       // array, 1-byte offsets, 1 element
+                0, 1,
+                0x14,          // an int32 with no room for its four bytes
+            };
+
+            AssertRejectedEverywhere(value, "truncated");
+        }
+
+        [Fact]
+        public void ArrayElementStringLongerThanItsOffsetsAllow_IsRejected()
+        {
+            byte[] value =
+            {
+                0x03, 1,
+                0, 5,
+                0x40, 100, 0, 0, 0,    // a string of 100 bytes, none of which are present
+            };
+
+            AssertRejectedEverywhere(value, "truncated");
+        }
+
+        [Fact]
+        public void TruncatedPrimitive_IsRejected()
+        {
+            AssertRejectedEverywhere(new byte[] { 0x14, 0x01 }, "truncated");
+        }
+
+        [Fact]
+        public void ArrayOfPrimitives_IsAccepted()
+        {
+            byte[] value =
+            {
+                0x03, 3,
+                0, 5, 6, 9,
+                0x14, 7, 0, 0, 0,             // 7
+                0x00,                         // null
+                0x09, (byte)'h', (byte)'i',   // "hi"
+            };
+
+            VariantValue result = new VariantReader(s_metadata, value).ToVariantValue();
+
+            Assert.Equal(
+                new[] { VariantValue.FromInt32(7), VariantValue.Null, VariantValue.FromString("hi") },
+                result.AsArray());
+        }
+
+        [Fact]
         public void ValidatorAcceptsTheSharedTestVectors()
         {
             VariantValidator.Validate(TestVectors.ObjectEmpty);

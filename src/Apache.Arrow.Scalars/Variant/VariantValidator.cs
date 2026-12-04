@@ -39,8 +39,9 @@ namespace Apache.Arrow.Scalars.Variant
     /// </item>
     /// </list>
     /// <para>
-    /// Validation recurses only after checking the depth, so it is itself bounded. It does not
-    /// check primitive values or field IDs; readers check those when they are accessed.
+    /// Validation recurses only after checking the depth, so it is itself bounded. It checks
+    /// that every primitive fits in the space it is given, but not its contents or field IDs;
+    /// readers check those when they are accessed.
     /// </para>
     /// </remarks>
     internal static class VariantValidator
@@ -51,6 +52,38 @@ namespace Apache.Arrow.Scalars.Variant
         /// while staying far below the depth at which recursion overflows a small thread stack.
         /// </summary>
         internal const int DefaultMaxDepth = 128;
+
+        /// <summary>
+        /// The size of the value each header byte starts, for short strings and primitives of
+        /// fixed size, or zero for the rest.
+        /// </summary>
+        private static readonly byte[] s_fixedSizes = BuildFixedSizes();
+
+        private static byte[] BuildFixedSizes()
+        {
+            byte[] sizes = new byte[256];
+            for (int header = 0; header < 256; header++)
+            {
+                switch (VariantEncodingHelper.GetBasicType((byte)header))
+                {
+                    case VariantBasicType.ShortString:
+                        sizes[header] = (byte)(1 + VariantEncodingHelper.GetShortStringLength((byte)header));
+                        break;
+
+                    case VariantBasicType.Primitive:
+                        VariantPrimitiveType type = VariantEncodingHelper.GetPrimitiveType((byte)header);
+                        if (type <= VariantPrimitiveType.Uuid &&
+                            type != VariantPrimitiveType.Binary &&
+                            type != VariantPrimitiveType.String)
+                        {
+                            sizes[header] = (byte)PrimitiveSize(new[] { (byte)header });
+                        }
+                        break;
+                }
+            }
+
+            return sizes;
+        }
 
         /// <summary>
         /// Validates <paramref name="value"/> with the default maximum depth.
@@ -91,12 +124,15 @@ namespace Apache.Arrow.Scalars.Variant
                     CheckDepth(depth, maxDepth);
                     ValidateArray(value, depth, maxDepth);
                     break;
+
+                default:
+                    ValueSize(value);
+                    break;
             }
         }
 
         /// <summary>
-        /// Objects and arrays have basic types 2 and 3; primitives and short strings need no
-        /// validation here.
+        /// Objects and arrays have basic types 2 and 3.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsContainer(byte header) => (header & 0x02) != 0;
@@ -248,9 +284,16 @@ namespace Apache.Arrow.Scalars.Variant
                 }
 
                 ReadOnlySpan<byte> element = value.Slice((int)(valuesStart + previous), (int)(end - previous));
-                if (IsContainer(element[0]))
+
+                // Arrays often hold many small primitives, so look their sizes up directly.
+                int fixedSize = s_fixedSizes[element[0]];
+                if (fixedSize == 0)
                 {
                     ValidateValue(element, depth + 1, maxDepth);
+                }
+                else if (fixedSize > element.Length)
+                {
+                    throw Invalid("a value is truncated");
                 }
                 previous = end;
             }
