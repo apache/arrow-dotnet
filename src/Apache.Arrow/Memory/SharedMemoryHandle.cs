@@ -15,6 +15,7 @@
 
 using System;
 using System.Buffers;
+using System.Threading;
 
 namespace Apache.Arrow.Memory
 {
@@ -23,6 +24,9 @@ namespace Apache.Arrow.Memory
         private SharedMemoryOwner _owner;
         private Memory<byte> _memory;
         private readonly int _start;
+        // Kept apart from _memory, which is cleared on release, so a Retain that races with
+        // release can't make a shorter slice.
+        private readonly int _length;
 
         public SharedMemoryHandle(SharedMemoryOwner owner)
             : this(owner, 0, owner?.Memory.Length ?? 0)
@@ -38,6 +42,7 @@ namespace Apache.Arrow.Memory
             _owner = owner ?? throw new ArgumentNullException(nameof(owner));
             _memory = owner.Memory.Slice(start, length);
             _start = start;
+            _length = length;
 
             if (!owner.FinalizeWhenUnreachable)
             {
@@ -61,11 +66,13 @@ namespace Apache.Arrow.Memory
 
         public SharedMemoryHandle Retain()
         {
-            if (_owner == null)
+            // Read the owner once, so a concurrent release can't make it null after the check.
+            SharedMemoryOwner owner = _owner;
+            if (owner == null)
             {
                 ThrowDisposed();
             }
-            return _owner.Retain(_start, _memory.Length);
+            return owner.Retain(_start, _length);
         }
 
         private static void ThrowDisposed() => throw new ObjectDisposedException(nameof(SharedMemoryHandle));
@@ -87,10 +94,15 @@ namespace Apache.Arrow.Memory
 
         private void Release()
         {
-            _owner?.Release();
-            _owner = null;
-            // Don't keep the memory reachable once it's released
-            _memory = default;
+            // Copies of an ArrowBuffer share this handle, so it can be released from several
+            // threads at once. Only the first release may give up the handle's reference.
+            SharedMemoryOwner owner = Interlocked.Exchange(ref _owner, null);
+            if (owner != null)
+            {
+                owner.Release();
+                // Don't keep the memory reachable once it's released
+                _memory = default;
+            }
         }
     }
 }
