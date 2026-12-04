@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder" class="text-break">
-Class VariantMetadataBuilder  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L26"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class VariantMetadataBuilder</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -151,11 +158,11 @@ dictionary used by variant objects.</p>
 </h2>
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Count_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Count*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Count_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Count*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Count" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Count">
-  Count
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L58"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Count</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L58"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the number of unique field names.</p>
@@ -187,11 +194,11 @@ dictionary used by variant objects.</p>
 </h2>
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Add_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Add*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Add_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Add*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Add_System_String_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Add(System.String)">
-  Add(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L37"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Add(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L37"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a field name to the dictionary. Returns the assigned field ID.
@@ -225,11 +232,11 @@ If the name already exists, returns the existing ID.</p>
 
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Build_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Build*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Build_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Build*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Build" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Build">
-  Build()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L200"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Build()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L200"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds the binary metadata. Use this overload when you don't need the ID remap.</p>
@@ -257,11 +264,11 @@ If the name already exists, returns the existing ID.</p>
 
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Build_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Build*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Build_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Build*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_Build_System_Int32____" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.Build(System.Int32[]@)">
-  Build(out int[])
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L100"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Build(out int[])</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L100"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds the binary metadata with the dictionary sorted by UTF-8 byte order.</p>
@@ -297,11 +304,11 @@ idRemap[originalId] = sortedId.</p>
 
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_CollectFieldNames_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.CollectFieldNames*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_CollectFieldNames_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.CollectFieldNames*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_CollectFieldNames_Apache_Arrow_Scalars_Variant_VariantReader_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.CollectFieldNames(Apache.Arrow.Scalars.Variant.VariantReader)">
-  CollectFieldNames(VariantReader)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L67"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CollectFieldNames(VariantReader)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L67"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Recursively walks <code class="paramref">source</code> and adds every field name it
@@ -333,11 +340,11 @@ a two-pass encode — build the metadata first, finalize it via
 
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_GetId_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.GetId*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_GetId_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.GetId*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadataBuilder_GetId_System_String_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadataBuilder.GetId(System.String)">
-  GetId(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L53"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetId(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadataBuilder.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the field ID for an already-added name.</p>

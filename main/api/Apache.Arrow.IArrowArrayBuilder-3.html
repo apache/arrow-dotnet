@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Apache_Arrow_IArrowArrayBuilder_3" data-uid="Apache.Arrow.IArrowArrayBuilder`3" class="text-break">
-Interface IArrowArrayBuilder&lt;T, TArray, TBuilder&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L44"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Interface IArrowArrayBuilder&lt;T, TArray, TBuilder&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L44"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -151,47 +158,11 @@ Interface IArrowArrayBuilder&lt;T, TArray, TBuilder&gt;  <a class="header-action
 </h2>
 
 
-  <a id="Apache_Arrow_IArrowArrayBuilder_3_Append_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Append*"></a>
-
-  <h3 id="Apache_Arrow_IArrowArrayBuilder_3_Append_System_ReadOnlySpan__0__" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Append(System.ReadOnlySpan{`0})">
-  Append(ReadOnlySpan&lt;T&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L49"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">TBuilder Append(ReadOnlySpan&lt;T&gt; span)</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>span</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlyspan-1">ReadOnlySpan</a>&lt;T&gt;</dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><span class="xref">TBuilder</span></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-
-  <a id="Apache_Arrow_IArrowArrayBuilder_3_Append_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Append*"></a>
+  <a id="Apache_Arrow_IArrowArrayBuilder_3_Append_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Append*" data-overload></a>
 
   <h3 id="Apache_Arrow_IArrowArrayBuilder_3_Append__0_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Append(`0)">
-  Append(T)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L48"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Append(T)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L48"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -223,11 +194,47 @@ Interface IArrowArrayBuilder&lt;T, TArray, TBuilder&gt;  <a class="header-action
 
 
 
-  <a id="Apache_Arrow_IArrowArrayBuilder_3_AppendRange_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.AppendRange*"></a>
+  <a id="Apache_Arrow_IArrowArrayBuilder_3_Append_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Append*" data-overload></a>
+
+  <h3 id="Apache_Arrow_IArrowArrayBuilder_3_Append_System_ReadOnlySpan__0__" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Append(System.ReadOnlySpan{`0})">
+    <span dir="auto">Append(ReadOnlySpan&lt;T&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">TBuilder Append(ReadOnlySpan&lt;T&gt; span)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>span</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlyspan-1">ReadOnlySpan</a>&lt;T&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><span class="xref">TBuilder</span></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Apache_Arrow_IArrowArrayBuilder_3_AppendRange_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.AppendRange*" data-overload></a>
 
   <h3 id="Apache_Arrow_IArrowArrayBuilder_3_AppendRange_System_Collections_Generic_IEnumerable__0__" data-uid="Apache.Arrow.IArrowArrayBuilder`3.AppendRange(System.Collections.Generic.IEnumerable{`0})">
-  AppendRange(IEnumerable&lt;T&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L50"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AppendRange(IEnumerable&lt;T&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -259,11 +266,11 @@ Interface IArrowArrayBuilder&lt;T, TArray, TBuilder&gt;  <a class="header-action
 
 
 
-  <a id="Apache_Arrow_IArrowArrayBuilder_3_Set_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Set*"></a>
+  <a id="Apache_Arrow_IArrowArrayBuilder_3_Set_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Set*" data-overload></a>
 
   <h3 id="Apache_Arrow_IArrowArrayBuilder_3_Set_System_Int32__0_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Set(System.Int32,`0)">
-  Set(int, T)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L52"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Set(int, T)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L52"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -297,11 +304,11 @@ Interface IArrowArrayBuilder&lt;T, TArray, TBuilder&gt;  <a class="header-action
 
 
 
-  <a id="Apache_Arrow_IArrowArrayBuilder_3_Swap_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Swap*"></a>
+  <a id="Apache_Arrow_IArrowArrayBuilder_3_Swap_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Swap*" data-overload></a>
 
   <h3 id="Apache_Arrow_IArrowArrayBuilder_3_Swap_System_Int32_System_Int32_" data-uid="Apache.Arrow.IArrowArrayBuilder`3.Swap(System.Int32,System.Int32)">
-  Swap(int, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L51"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Swap(int, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Interfaces/IArrowArrayBuilder.cs/#L51"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>

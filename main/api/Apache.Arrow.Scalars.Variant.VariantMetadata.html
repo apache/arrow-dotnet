@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Apache_Arrow_Scalars_Variant_VariantMetadata" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata" class="text-break">
-Struct VariantMetadata  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L34"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Struct VariantMetadata</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -151,11 +158,11 @@ dictionary used to look up field names in variant objects.</p>
 </h2>
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata__ctor_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.#ctor*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata__ctor_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.#ctor*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadata__ctor_System_ReadOnlySpan_System_Byte__" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.#ctor(System.ReadOnlySpan{System.Byte})">
-  VariantMetadata(ReadOnlySpan&lt;byte&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L48"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">VariantMetadata(ReadOnlySpan&lt;byte&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L48"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Parses variant metadata from a raw byte span.</p>
@@ -188,11 +195,11 @@ dictionary used to look up field names in variant objects.</p>
 </h2>
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_DictionarySize_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.DictionarySize*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_DictionarySize_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.DictionarySize*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadata_DictionarySize" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.DictionarySize">
-  DictionarySize
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L86"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DictionarySize</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L86"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the number of strings in the metadata dictionary.</p>
@@ -220,11 +227,11 @@ dictionary used to look up field names in variant objects.</p>
 
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_IsSorted_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.IsSorted*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_IsSorted_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.IsSorted*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadata_IsSorted" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.IsSorted">
-  IsSorted
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L92"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsSorted</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L92"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a value indicating whether the dictionary strings are sorted
@@ -257,11 +264,11 @@ in lexicographic (UTF-8 byte) order, enabling binary search.</p>
 </h2>
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_FindString_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.FindString*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_FindString_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.FindString*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadata_FindString_System_ReadOnlySpan_System_Byte__" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.FindString(System.ReadOnlySpan{System.Byte})">
-  FindString(ReadOnlySpan&lt;byte&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L132"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FindString(ReadOnlySpan&lt;byte&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L132"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Finds the dictionary index of the given UTF-8 string.
@@ -299,11 +306,11 @@ otherwise falls back to linear scan.</p>
 
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_GetString_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.GetString*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_GetString_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.GetString*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadata_GetString_System_Int32_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.GetString(System.Int32)">
-  GetString(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L114"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetString(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L114"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the string at the given dictionary index, decoded from UTF-8.</p>
@@ -336,11 +343,11 @@ otherwise falls back to linear scan.</p>
 
 
 
-  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_GetStringBytes_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.GetStringBytes*"></a>
+  <a id="Apache_Arrow_Scalars_Variant_VariantMetadata_GetStringBytes_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.GetStringBytes*" data-overload></a>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantMetadata_GetStringBytes_System_Int32_" data-uid="Apache.Arrow.Scalars.Variant.VariantMetadata.GetStringBytes(System.Int32)">
-  GetStringBytes(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L97"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetStringBytes(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantMetadata.cs/#L97"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the raw UTF-8 bytes of the string at the given dictionary index.</p>

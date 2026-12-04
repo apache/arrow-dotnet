@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Apache_Arrow_RecordBatch_Builder" data-uid="Apache.Arrow.RecordBatch.Builder" class="text-break">
-Class RecordBatch.Builder  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L99"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class RecordBatch.Builder</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -152,11 +159,11 @@ Class RecordBatch.Builder  <a class="header-action link-secondary" title="View s
 </h2>
 
 
-  <a id="Apache_Arrow_RecordBatch_Builder__ctor_" data-uid="Apache.Arrow.RecordBatch.Builder.#ctor*"></a>
+  <a id="Apache_Arrow_RecordBatch_Builder__ctor_" data-uid="Apache.Arrow.RecordBatch.Builder.#ctor*" data-overload></a>
 
   <h3 id="Apache_Arrow_RecordBatch_Builder__ctor_Apache_Arrow_Memory_MemoryAllocator_" data-uid="Apache.Arrow.RecordBatch.Builder.#ctor(Apache.Arrow.Memory.MemoryAllocator)">
-  Builder(MemoryAllocator)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L106"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Builder(MemoryAllocator)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L106"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -187,11 +194,11 @@ Class RecordBatch.Builder  <a class="header-action link-secondary" title="View s
 </h2>
 
 
-  <a id="Apache_Arrow_RecordBatch_Builder_Append_" data-uid="Apache.Arrow.RecordBatch.Builder.Append*"></a>
+  <a id="Apache_Arrow_RecordBatch_Builder_Append_" data-uid="Apache.Arrow.RecordBatch.Builder.Append*" data-overload></a>
 
   <h3 id="Apache_Arrow_RecordBatch_Builder_Append_Apache_Arrow_RecordBatch_" data-uid="Apache.Arrow.RecordBatch.Builder.Append(Apache.Arrow.RecordBatch)">
-  Append(RecordBatch)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L134"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Append(RecordBatch)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L134"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -223,101 +230,11 @@ Class RecordBatch.Builder  <a class="header-action link-secondary" title="View s
 
 
 
-  <a id="Apache_Arrow_RecordBatch_Builder_Append_" data-uid="Apache.Arrow.RecordBatch.Builder.Append*"></a>
-
-  <h3 id="Apache_Arrow_RecordBatch_Builder_Append__1_System_String_System_Boolean_Apache_Arrow_IArrowArrayBuilder___0__" data-uid="Apache.Arrow.RecordBatch.Builder.Append``1(System.String,System.Boolean,Apache.Arrow.IArrowArrayBuilder{``0})">
-  Append&lt;TArray&gt;(string, bool, IArrowArrayBuilder&lt;TArray&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L149"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public RecordBatch.Builder Append&lt;TArray&gt;(string name, bool nullable, IArrowArrayBuilder&lt;TArray&gt; builder) where TArray : IArrowArray</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-    <dt><code>nullable</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd></dd>
-    <dt><code>builder</code> <a class="xref" href="Apache.Arrow.IArrowArrayBuilder-1.html">IArrowArrayBuilder</a>&lt;TArray&gt;</dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="Apache.Arrow.RecordBatch.html">RecordBatch</a>.<a class="xref" href="Apache.Arrow.RecordBatch.Builder.html">Builder</a></dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Type Parameters</h4>
-  <dl class="parameters">
-    <dt><code>TArray</code></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-  <a id="Apache_Arrow_RecordBatch_Builder_Append_" data-uid="Apache.Arrow.RecordBatch.Builder.Append*"></a>
-
-  <h3 id="Apache_Arrow_RecordBatch_Builder_Append__1_System_String_System_Boolean_System_Func_Apache_Arrow_RecordBatch_ArrayBuilder___0__" data-uid="Apache.Arrow.RecordBatch.Builder.Append``1(System.String,System.Boolean,System.Func{Apache.Arrow.RecordBatch.ArrayBuilder,``0})">
-  Append&lt;TArray&gt;(string, bool, Func&lt;ArrayBuilder, TArray&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L173"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"></div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public RecordBatch.Builder Append&lt;TArray&gt;(string name, bool nullable, Func&lt;RecordBatch.ArrayBuilder, TArray&gt; action) where TArray : IArrowArray</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-    <dt><code>nullable</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd></dd>
-    <dt><code>action</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="Apache.Arrow.RecordBatch.html">RecordBatch</a>.<a class="xref" href="Apache.Arrow.RecordBatch.ArrayBuilder.html">ArrayBuilder</a>, TArray&gt;</dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="Apache.Arrow.RecordBatch.html">RecordBatch</a>.<a class="xref" href="Apache.Arrow.RecordBatch.Builder.html">Builder</a></dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Type Parameters</h4>
-  <dl class="parameters">
-    <dt><code>TArray</code></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-  <a id="Apache_Arrow_RecordBatch_Builder_Append_" data-uid="Apache.Arrow.RecordBatch.Builder.Append*"></a>
+  <a id="Apache_Arrow_RecordBatch_Builder_Append_" data-uid="Apache.Arrow.RecordBatch.Builder.Append*" data-overload></a>
 
   <h3 id="Apache_Arrow_RecordBatch_Builder_Append__1_System_String_System_Boolean___0_" data-uid="Apache.Arrow.RecordBatch.Builder.Append``1(System.String,System.Boolean,``0)">
-  Append&lt;TArray&gt;(string, bool, TArray)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L157"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Append&lt;TArray&gt;(string, bool, TArray)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L157"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -358,11 +275,101 @@ Class RecordBatch.Builder  <a class="header-action link-secondary" title="View s
 
 
 
-  <a id="Apache_Arrow_RecordBatch_Builder_Build_" data-uid="Apache.Arrow.RecordBatch.Builder.Build*"></a>
+  <a id="Apache_Arrow_RecordBatch_Builder_Append_" data-uid="Apache.Arrow.RecordBatch.Builder.Append*" data-overload></a>
+
+  <h3 id="Apache_Arrow_RecordBatch_Builder_Append__1_System_String_System_Boolean_Apache_Arrow_IArrowArrayBuilder___0__" data-uid="Apache.Arrow.RecordBatch.Builder.Append``1(System.String,System.Boolean,Apache.Arrow.IArrowArrayBuilder{``0})">
+    <span dir="auto">Append&lt;TArray&gt;(string, bool, IArrowArrayBuilder&lt;TArray&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L149"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public RecordBatch.Builder Append&lt;TArray&gt;(string name, bool nullable, IArrowArrayBuilder&lt;TArray&gt; builder) where TArray : IArrowArray</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>nullable</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>builder</code> <a class="xref" href="Apache.Arrow.IArrowArrayBuilder-1.html">IArrowArrayBuilder</a>&lt;TArray&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Apache.Arrow.RecordBatch.html">RecordBatch</a>.<a class="xref" href="Apache.Arrow.RecordBatch.Builder.html">Builder</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TArray</code></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="Apache_Arrow_RecordBatch_Builder_Append_" data-uid="Apache.Arrow.RecordBatch.Builder.Append*" data-overload></a>
+
+  <h3 id="Apache_Arrow_RecordBatch_Builder_Append__1_System_String_System_Boolean_System_Func_Apache_Arrow_RecordBatch_ArrayBuilder___0__" data-uid="Apache.Arrow.RecordBatch.Builder.Append``1(System.String,System.Boolean,System.Func{Apache.Arrow.RecordBatch.ArrayBuilder,``0})">
+    <span dir="auto">Append&lt;TArray&gt;(string, bool, Func&lt;ArrayBuilder, TArray&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L173"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public RecordBatch.Builder Append&lt;TArray&gt;(string name, bool nullable, Func&lt;RecordBatch.ArrayBuilder, TArray&gt; action) where TArray : IArrowArray</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>name</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+    <dt><code>nullable</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>action</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="Apache.Arrow.RecordBatch.html">RecordBatch</a>.<a class="xref" href="Apache.Arrow.RecordBatch.ArrayBuilder.html">ArrayBuilder</a>, TArray&gt;</dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Apache.Arrow.RecordBatch.html">RecordBatch</a>.<a class="xref" href="Apache.Arrow.RecordBatch.Builder.html">Builder</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TArray</code></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="Apache_Arrow_RecordBatch_Builder_Build_" data-uid="Apache.Arrow.RecordBatch.Builder.Build*" data-overload></a>
 
   <h3 id="Apache_Arrow_RecordBatch_Builder_Build" data-uid="Apache.Arrow.RecordBatch.Builder.Build">
-  Build()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L114"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Build()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L114"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -389,11 +396,11 @@ Class RecordBatch.Builder  <a class="header-action link-secondary" title="View s
 
 
 
-  <a id="Apache_Arrow_RecordBatch_Builder_Clear_" data-uid="Apache.Arrow.RecordBatch.Builder.Clear*"></a>
+  <a id="Apache_Arrow_RecordBatch_Builder_Clear_" data-uid="Apache.Arrow.RecordBatch.Builder.Clear*" data-overload></a>
 
   <h3 id="Apache_Arrow_RecordBatch_Builder_Clear" data-uid="Apache.Arrow.RecordBatch.Builder.Clear">
-  Clear()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L127"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clear()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.Builder.cs/#L127"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
