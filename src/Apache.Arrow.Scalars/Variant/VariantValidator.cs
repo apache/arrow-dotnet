@@ -260,7 +260,7 @@ namespace Apache.Arrow.Scalars.Variant
             long count = ReadUnsigned(value.Slice(1), countSize);
 
             long offsetsStart = 1 + countSize;
-            if (IsBareEmptyContainer(value, count, offsetsStart, offsetSize))
+            if (IsBareEmptyContainer(value, count, offsetsStart))
             {
                 return;
             }
@@ -332,7 +332,7 @@ namespace Apache.Arrow.Scalars.Variant
                         RequireLength(value, 1 + countSize);
                         long count = ReadUnsigned(value.Slice(1), countSize);
                         long lastOffsetStart = 1 + countSize + count * offsetSize;
-                        if (IsBareEmptyContainer(value, count, lastOffsetStart, offsetSize))
+                        if (IsBareEmptyContainer(value, count, lastOffsetStart))
                         {
                             size = lastOffsetStart;
                             break;
@@ -402,7 +402,7 @@ namespace Apache.Arrow.Scalars.Variant
             long count = ReadUnsigned(value.Slice(1), countSize);
 
             long offsetsStart = 1 + countSize + count * fieldIdSize;
-            if (IsBareEmptyContainer(value, count, offsetsStart, offsetSize))
+            if (IsBareEmptyContainer(value, count, offsetsStart))
             {
                 return new ObjectLayout(0, offsetSize, (int)offsetsStart, (int)offsetsStart, 0);
             }
@@ -426,9 +426,10 @@ namespace Apache.Arrow.Scalars.Variant
         /// requires that offset and writers emit it, but the readers have always accepted the
         /// shorter form at the end of a value, so we keep accepting it there. Where another
         /// value follows, its first byte is read as the offset, as the spec says it should be.
+        /// Part of an offset is not accepted.
         /// </summary>
-        private static bool IsBareEmptyContainer(ReadOnlySpan<byte> value, long count, long offsetsStart, int offsetSize) =>
-            count == 0 && value.Length < offsetsStart + offsetSize;
+        private static bool IsBareEmptyContainer(ReadOnlySpan<byte> value, long count, long offsetsStart) =>
+            count == 0 && value.Length == offsetsStart;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static long ReadUnsigned(ReadOnlySpan<byte> span, int byteWidth)

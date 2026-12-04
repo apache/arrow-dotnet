@@ -257,6 +257,26 @@ namespace Apache.Arrow.Scalars.Tests
         }
 
         [Fact]
+        public void EmptyArrayWithPartOfItsOffset_IsRejected()
+        {
+            // An empty array with 2-byte offsets, and one byte of its offset
+            AssertRejectedEverywhere(new byte[] { 0x07, 0, 0 }, "truncated");
+        }
+
+        [Fact]
+        public void EmptyObjectWithPartOfItsOffset_IsRejected()
+        {
+            AssertRejectedEverywhere(new byte[] { ObjectHeader(4), 0, 0, 0, 0 }, "truncated");
+        }
+
+        [Fact]
+        public void EmptyContainersWithWideOffsetsWithoutTheirOffset_AreAccepted()
+        {
+            Assert.Empty(new VariantReader(s_metadata, new byte[] { 0x07, 0 }).ToVariantValue().AsArray());
+            Assert.Empty(new VariantReader(s_metadata, new byte[] { ObjectHeader(4), 0 }).ToVariantValue().AsObject());
+        }
+
+        [Fact]
         public void ArrayElementLongerThanItsOffsetsAllow_IsRejected()
         {
             byte[] value =
