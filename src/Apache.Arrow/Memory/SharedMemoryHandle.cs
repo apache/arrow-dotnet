@@ -22,23 +22,38 @@ namespace Apache.Arrow.Memory
     internal sealed class SharedMemoryHandle : IMemoryOwner<byte>
     {
         private SharedMemoryOwner _owner;
+        private Memory<byte> _memory;
+        private readonly int _start;
+        // Kept apart from _memory, which is cleared on release, so a Retain that races with
+        // release can't make a shorter slice.
+        private readonly int _length;
 
         public SharedMemoryHandle(SharedMemoryOwner owner)
+            : this(owner, 0, owner?.Memory.Length ?? 0)
+        {
+        }
+
+        /// <summary>
+        /// Creates a handle to a slice of the owner's memory. The handle holds a reference to all
+        /// of it.
+        /// </summary>
+        public SharedMemoryHandle(SharedMemoryOwner owner, int start, int length)
         {
             _owner = owner ?? throw new ArgumentNullException(nameof(owner));
+            _memory = owner.Memory.Slice(start, length);
+            _start = start;
+            _length = length;
         }
 
         public Memory<byte> Memory
         {
             get
             {
-                // Read the owner once, so a concurrent release can't make it null after the check.
-                SharedMemoryOwner owner = _owner;
-                if (owner == null)
+                if (_owner == null)
                 {
                     ThrowDisposed();
                 }
-                return owner.Memory;
+                return _memory;
             }
         }
 
@@ -50,7 +65,7 @@ namespace Apache.Arrow.Memory
             {
                 ThrowDisposed();
             }
-            return owner.Retain();
+            return owner.Retain(_start, _length);
         }
 
         private static void ThrowDisposed() => throw new ObjectDisposedException(nameof(SharedMemoryHandle));
@@ -70,7 +85,13 @@ namespace Apache.Arrow.Memory
         {
             // Copies of an ArrowBuffer share this handle, so it can be released from several
             // threads at once. Only the first release may give up the handle's reference.
-            Interlocked.Exchange(ref _owner, null)?.Release();
+            SharedMemoryOwner owner = Interlocked.Exchange(ref _owner, null);
+            if (owner != null)
+            {
+                owner.Release();
+                // Don't keep the memory reachable once it's released
+                _memory = default;
+            }
         }
     }
 }

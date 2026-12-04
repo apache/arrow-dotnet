@@ -152,8 +152,7 @@ namespace Apache.Arrow.Ipc
                             $"Cannot read batch. Message body of {rb.Length} rows is out of range.");
                     }
 
-                    List<IArrowArray> arrays = BuildArrays(message.Version, Schema, bodyByteBuffer, rb);
-                    return new RecordBatch(Schema, memoryOwner, arrays, (int)rb.Length);
+                    return ReadRecordBatch(message.Version, rb, bodyByteBuffer, memoryOwner);
                 default:
                     // NOTE: Skip unsupported message type
                     Debug.WriteLine($"Skipping unsupported message type '{message.HeaderType}'");
@@ -166,6 +165,36 @@ namespace Apache.Arrow.Ipc
         internal static ByteBuffer CreateByteBuffer(ReadOnlyMemory<byte> buffer)
         {
             return new ByteBuffer(new ReadOnlyMemoryBufferAllocator(buffer), 0);
+        }
+
+        /// <summary>
+        /// Builds a record batch whose buffers hold references to the message body, so that anything
+        /// that shares them, such as a slice, a retained array or an exported array, keeps the body
+        /// alive after the batch is disposed. The batch holds no reference of its own: the body is
+        /// released along with the last buffer that refers to it.
+        /// </summary>
+        /// <param name="memoryOwner">
+        /// The message body, of which this takes ownership, including on failure. If building the
+        /// arrays fails, buffers already created keep the body until they are finalized.
+        /// </param>
+        private RecordBatch ReadRecordBatch(
+            MetadataVersion version,
+            Flatbuf.RecordBatch recordBatch,
+            ByteBuffer bodyByteBuffer,
+            IMemoryOwner<byte> memoryOwner)
+        {
+            MessageBody body = memoryOwner == null ? null : new MessageBody(memoryOwner);
+            try
+            {
+                List<IArrowArray> arrays = BuildArrays(version, Schema, bodyByteBuffer, recordBatch, body);
+                return new RecordBatch(Schema, memoryOwner: null, arrays, (int)recordBatch.Length);
+            }
+            finally
+            {
+                // Each buffer that views the body holds its own reference to it. A compressed body
+                // is viewed only by buffers stored uncompressed, so it is often released here.
+                body?.Release();
+            }
         }
 
         private void ReadDictionaryBatch(
@@ -206,7 +235,8 @@ namespace Apache.Arrow.Ipc
             MetadataVersion version,
             Schema schema,
             ByteBuffer messageBuffer,
-            Flatbuf.RecordBatch recordBatchMessage)
+            Flatbuf.RecordBatch recordBatchMessage,
+            MessageBody body = null)
         {
             var arrays = new List<IArrowArray>(recordBatchMessage.NodesLength);
 
@@ -215,7 +245,7 @@ namespace Apache.Arrow.Ipc
                 return arrays;
             }
 
-            using var bufferCreator = GetBufferCreator(recordBatchMessage.Compression);
+            using var bufferCreator = GetBufferCreator(recordBatchMessage.Compression, body);
             var recordBatchEnumerator = new RecordBatchEnumerator(in recordBatchMessage);
             int schemaFieldIndex = 0;
             do
@@ -231,11 +261,15 @@ namespace Apache.Arrow.Ipc
             return arrays;
         }
 
-        private IBufferCreator GetBufferCreator(BodyCompression? compression)
+        /// <param name="body">
+        /// The shared message body when the buffers must hold references to it, or null to view the
+        /// body directly.
+        /// </param>
+        private IBufferCreator GetBufferCreator(BodyCompression? compression, MessageBody body)
         {
             if (!compression.HasValue)
             {
-                return NoOpBufferCreator.Instance;
+                return body == null ? NoOpBufferCreator.Instance : new NoOpBufferCreator(body);
             }
 
             var method = compression.Value.Method;
@@ -256,7 +290,7 @@ namespace Apache.Arrow.Ipc
                 Apache.Arrow.Flatbuf.CompressionType.ZSTD => _compressionCodecFactory.CreateCodec(CompressionCodecType.Zstd),
                 _ => throw new NotImplementedException($"Compression codec {codec} is not supported")
             };
-            return new DecompressingBufferCreator(decompressor, _allocator);
+            return new DecompressingBufferCreator(decompressor, _allocator, body);
         }
 
         private ArrayData LoadField(
