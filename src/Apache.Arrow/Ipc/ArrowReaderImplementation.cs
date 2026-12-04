@@ -174,7 +174,8 @@ namespace Apache.Arrow.Ipc
         /// released along with the last buffer that refers to it.
         /// </summary>
         /// <param name="memoryOwner">
-        /// The message body, of which this takes ownership, including on failure.
+        /// The message body, of which this takes ownership, including on failure. If building the
+        /// arrays fails, buffers already created keep the body until they are finalized.
         /// </param>
         private RecordBatch ReadRecordBatch(
             MetadataVersion version,
