@@ -61,9 +61,15 @@ namespace Apache.Arrow
         }
 
         /// <summary>
-        /// Slice this array without changing ownership. The returned slice may
-        /// become invalid if the original array is disposed.
+        /// Slices this array without taking ownership of its memory. The result shares the
+        /// original's buffers but does not keep them alive, so it is valid only until the
+        /// original is disposed. Disposing the result can release those shared buffers, which
+        /// also invalidates the original.
         /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(int, int)"/> instead and dispose the slice when done.
+        /// </remarks>
         public Array Slice(int offset, int length)
         {
             return ArrowArrayFactory.Slice(this, offset, length) as Array;

@@ -100,6 +100,16 @@ namespace Apache.Arrow
             return new RecordBatch(Schema, arrays, Length);
         }
 
+        /// <summary>
+        /// Slices this record batch without taking ownership of its memory. The result shares
+        /// the original's buffers but does not keep them alive, so it is valid only until the
+        /// original is disposed. Disposing the result can release those shared buffers, which
+        /// also invalidates the original.
+        /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(int, int)"/> instead and dispose the slice when done.
+        /// </remarks>
         public RecordBatch Slice(int offset, int length)
         {
             if (offset > Length)
@@ -111,6 +121,11 @@ namespace Apache.Arrow
             return new RecordBatch(Schema, _arrays.Select(a => ArrowArrayFactory.Slice(a, offset, length)), length);
         }
 
+        /// <summary>
+        /// Slices this record batch with shared ownership. The result keeps the underlying
+        /// buffers alive via reference counting, so it remains valid after the original is
+        /// disposed. The caller must dispose the returned record batch when done.
+        /// </summary>
         public RecordBatch SliceShared(int offset, int length)
         {
             if (offset > Length)

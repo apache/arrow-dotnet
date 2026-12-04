@@ -121,12 +121,28 @@ namespace Apache.Arrow
             }
         }
 
+        /// <summary>
+        /// Slices <paramref name="array"/> without taking ownership of its memory. The result
+        /// shares the original's buffers but does not keep them alive, so it is valid only
+        /// until the original is disposed. Disposing the result can release those shared
+        /// buffers, which also invalidates the original.
+        /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(IArrowArray, int, int)"/> instead and dispose the slice when
+        /// done.
+        /// </remarks>
         public static IArrowArray Slice(IArrowArray array, int offset, int length)
         {
             ArrayData newData = array.Data.Slice(offset, length);
             return BuildArray(newData);
         }
 
+        /// <summary>
+        /// Slices <paramref name="array"/> with shared ownership. The result keeps the
+        /// underlying buffers alive via reference counting, so it remains valid after the
+        /// original is disposed. The caller must dispose the returned array when done.
+        /// </summary>
         public static IArrowArray SliceShared(IArrowArray array, int offset, int length)
         {
             ArrayData newData = array.Data.SliceShared(offset, length);
