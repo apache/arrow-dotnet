@@ -66,7 +66,7 @@ namespace Apache.Arrow.Scalars.Tests
         [InlineData(100_000)]
         public void ArraysNestedPastTheLimit_AreRejected(int depth)
         {
-            AssertRejectedEverywhere(NestedArrays(depth), "nested more than 128 deep");
+            AssertRejectedEverywhere(NestedArrays(depth), $"nested more than {MaxDepth} deep");
         }
 
         [Theory]
@@ -74,7 +74,7 @@ namespace Apache.Arrow.Scalars.Tests
         [InlineData(100_000)]
         public void ObjectsNestedPastTheLimit_AreRejected(int depth)
         {
-            AssertRejectedEverywhere(NestedObjects(depth), "nested more than 128 deep");
+            AssertRejectedEverywhere(NestedObjects(depth), $"nested more than {MaxDepth} deep");
         }
 
         [Fact]

@@ -555,8 +555,10 @@ namespace Apache.Arrow.Scalars.Variant
         /// the metadata-collection phase of a two-pass encode to accumulate them.
         /// </remarks>
         /// <exception cref="System.IO.InvalidDataException">
-        /// Objects and arrays are nested more than 128 deep, or the values of an object's
-        /// fields overlap or extend outside the object. Nothing has been written when this is thrown.
+        /// The value is malformed: for example, objects and arrays are nested more than 128
+        /// deep, the values of an object's fields overlap, or a value runs past the space it is
+        /// given. The value is checked before anything is written, so nothing has been written
+        /// when this is thrown.
         /// </exception>
         public void CopyValue(VariantReader source)
         {

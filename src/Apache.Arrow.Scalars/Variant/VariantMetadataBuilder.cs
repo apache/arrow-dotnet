@@ -65,8 +65,9 @@ namespace Apache.Arrow.Scalars.Variant
         /// <see cref="VariantValueWriter"/> and call <see cref="VariantValueWriter.CopyValue"/>.
         /// </summary>
         /// <exception cref="System.IO.InvalidDataException">
-        /// Objects and arrays are nested more than 128 deep, or the values of an object's
-        /// fields overlap or extend outside the object.
+        /// The value is malformed: for example, objects and arrays are nested more than 128
+        /// deep, the values of an object's fields overlap, or a value runs past the space it is
+        /// given.
         /// </exception>
         public void CollectFieldNames(VariantReader source)
         {

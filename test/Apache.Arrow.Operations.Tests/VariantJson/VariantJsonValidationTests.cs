@@ -25,16 +25,19 @@ namespace Apache.Arrow.Operations.Tests
         // Metadata: version 1, 1-byte offsets, dictionary ["a", "b"].
         private static readonly byte[] s_metadata = { 0x01, 0x02, 0x00, 0x01, 0x02, (byte)'a', (byte)'b' };
 
+        // VariantValidator.DefaultMaxDepth, which this assembly can't see
+        private const int MaxDepth = 128;
+
         [Fact]
         public void ArraysNestedToTheLimit_AreWritten()
         {
-            string json = VariantJsonWriter.ToJson(s_metadata, NestedArrays(128));
+            string json = VariantJsonWriter.ToJson(s_metadata, NestedArrays(MaxDepth));
 
-            Assert.Equal(new string('[', 128) + "null" + new string(']', 128), json);
+            Assert.Equal(new string('[', MaxDepth) + "null" + new string(']', MaxDepth), json);
         }
 
         [Theory]
-        [InlineData(129)]
+        [InlineData(MaxDepth + 1)]
         [InlineData(100_000)]
         public void ArraysNestedPastTheLimit_AreRejectedBeforeWriting(int depth)
         {

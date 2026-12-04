@@ -38,8 +38,9 @@ namespace Apache.Arrow.Operations.VariantJson
         /// <param name="indented">Whether to produce indented (pretty-printed) JSON.</param>
         /// <returns>The JSON string representation.</returns>
         /// <exception cref="InvalidDataException">
-        /// Objects and arrays are nested more than 128 deep, or the values of an object's
-        /// fields overlap or extend outside the object.
+        /// The value is malformed: for example, objects and arrays are nested more than 128
+        /// deep, the values of an object's fields overlap, or a value runs past the space it is
+        /// given.
         /// </exception>
         public static string ToJson(byte[] metadata, byte[] value, bool indented = false)
         {
@@ -101,8 +102,9 @@ namespace Apache.Arrow.Operations.VariantJson
         /// <param name="metadata">The variant metadata bytes.</param>
         /// <param name="value">The variant value bytes.</param>
         /// <exception cref="InvalidDataException">
-        /// Objects and arrays are nested more than 128 deep, or the values of an object's
-        /// fields overlap or extend outside the object.
+        /// The value is malformed: for example, objects and arrays are nested more than 128
+        /// deep, the values of an object's fields overlap, or a value runs past the space it is
+        /// given.
         /// </exception>
         public static void WriteTo(Utf8JsonWriter writer, byte[] metadata, byte[] value)
         {

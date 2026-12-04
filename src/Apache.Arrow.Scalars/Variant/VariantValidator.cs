@@ -62,6 +62,7 @@ namespace Apache.Arrow.Scalars.Variant
         private static byte[] BuildFixedSizes()
         {
             byte[] sizes = new byte[256];
+            byte[] headerByte = new byte[1];
             for (int header = 0; header < 256; header++)
             {
                 switch (VariantEncodingHelper.GetBasicType((byte)header))
@@ -76,7 +77,8 @@ namespace Apache.Arrow.Scalars.Variant
                             type != VariantPrimitiveType.Binary &&
                             type != VariantPrimitiveType.String)
                         {
-                            sizes[header] = (byte)PrimitiveSize(new[] { (byte)header });
+                            headerByte[0] = (byte)header;
+                            sizes[header] = (byte)PrimitiveSize(headerByte);
                         }
                         break;
                 }
@@ -131,11 +133,9 @@ namespace Apache.Arrow.Scalars.Variant
             }
         }
 
-        /// <summary>
-        /// Objects and arrays have basic types 2 and 3.
-        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static bool IsContainer(byte header) => (header & 0x02) != 0;
+        private static bool IsContainer(byte header) =>
+            VariantEncodingHelper.GetBasicType(header) >= VariantBasicType.Object;
 
         private static void CheckDepth(int depth, int maxDepth)
         {
