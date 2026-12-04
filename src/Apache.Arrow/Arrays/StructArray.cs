@@ -24,6 +24,15 @@ namespace Apache.Arrow
     {
         private IReadOnlyList<IArrowArray> _fields;
 
+        /// <summary>
+        /// Gets the child arrays, one per field.
+        /// </summary>
+        /// <remarks>
+        /// The returned arrays belong to this array: don't dispose them, because that releases
+        /// memory this array still uses. They remain valid only until this array is disposed. To
+        /// keep an array longer, use <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and
+        /// dispose the result when done.
+        /// </remarks>
         public IReadOnlyList<IArrowArray> Fields =>
             LazyInitializer.EnsureInitialized(ref _fields, InitializeFields);
 

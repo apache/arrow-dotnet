@@ -20,6 +20,14 @@ namespace Apache.Arrow
 {
     public abstract class Array : IArrowArray
     {
+        /// <summary>
+        /// Gets the array's data: its type, length, buffers and children.
+        /// </summary>
+        /// <remarks>
+        /// The data belongs to the array: don't dispose it, because that releases memory the array
+        /// still uses. To keep the data after the array is disposed, use
+        /// <see cref="ArrayData.Retain"/> and dispose the result when done.
+        /// </remarks>
         public ArrayData Data { get; }
 
         protected Array(ArrayData data)

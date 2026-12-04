@@ -105,6 +105,15 @@ namespace Apache.Arrow
             }
         }
 
+        /// <summary>
+        /// Gets the array that holds the values of all the lists.
+        /// </summary>
+        /// <remarks>
+        /// The returned array belongs to this array: don't dispose it, because that releases memory
+        /// this array still uses. It remains valid only until this array is disposed. To keep it
+        /// longer, use <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the
+        /// result when done.
+        /// </remarks>
         public IArrowArray Values { get; }
 
         public ArrowBuffer ValueOffsetsBuffer => Data.Buffers[1];

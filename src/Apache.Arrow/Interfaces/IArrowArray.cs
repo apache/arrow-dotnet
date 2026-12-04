@@ -29,6 +29,14 @@ namespace Apache.Arrow
 
         int NullCount { get; }
 
+        /// <summary>
+        /// Gets the array's data: its type, length, buffers and children.
+        /// </summary>
+        /// <remarks>
+        /// The data belongs to the array: don't dispose it, because that releases memory the array
+        /// still uses. To keep the data after the array is disposed, use
+        /// <see cref="ArrayData.Retain"/> and dispose the result when done.
+        /// </remarks>
         ArrayData Data { get; }
 
         void Accept(IArrowArrayVisitor visitor);

@@ -27,6 +27,16 @@ namespace Apache.Arrow
     {
         public Schema Schema { get; }
         public int ColumnCount => _arrays.Count;
+        /// <summary>
+        /// Gets the batch's columns.
+        /// </summary>
+        /// <remarks>
+        /// The returned arrays belong to this record batch: don't dispose them, because that
+        /// releases memory this record batch still uses. They remain valid only until this record
+        /// batch is disposed. To keep an array longer, use
+        /// <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the result when
+        /// done.
+        /// </remarks>
         public IEnumerable<IArrowArray> Arrays => _arrays;
         public int Length { get; }
 
@@ -35,16 +45,46 @@ namespace Apache.Arrow
         private readonly IMemoryOwner<byte> _memoryOwner;
         private readonly List<IArrowArray> _arrays;
 
+        /// <summary>
+        /// Gets the column at index <paramref name="i"/>.
+        /// </summary>
+        /// <remarks>
+        /// The returned array belongs to this record batch: don't dispose it, because that releases
+        /// memory this record batch still uses. It remains valid only until this record batch is
+        /// disposed. To keep it longer, use
+        /// <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the result when
+        /// done.
+        /// </remarks>
         public IArrowArray Column(int i)
         {
             return _arrays[i];
         }
 
+        /// <summary>
+        /// Gets the column with the given name.
+        /// </summary>
+        /// <remarks>
+        /// The returned array belongs to this record batch: don't dispose it, because that releases
+        /// memory this record batch still uses. It remains valid only until this record batch is
+        /// disposed. To keep it longer, use
+        /// <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the result when
+        /// done.
+        /// </remarks>
         public IArrowArray Column(string columnName)
         {
             return Column(columnName, null);
         }
 
+        /// <summary>
+        /// Gets the column with the given name, compared using <paramref name="comparer"/>.
+        /// </summary>
+        /// <remarks>
+        /// The returned array belongs to this record batch: don't dispose it, because that releases
+        /// memory this record batch still uses. It remains valid only until this record batch is
+        /// disposed. To keep it longer, use
+        /// <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the result when
+        /// done.
+        /// </remarks>
         public IArrowArray Column(string columnName, IEqualityComparer<string> comparer)
         {
             int fieldIndex = Schema.GetFieldIndex(columnName, comparer);
