@@ -21,6 +21,17 @@ namespace Apache.Arrow
 {
     public class SparseUnionArray : UnionArray
     {
+        /// <summary>
+        /// Creates a sparse union array from child arrays and a type IDs buffer.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="children"/> and
+        /// <paramref name="typeIds"/> without adding references to them. Disposing the new array
+        /// releases their memory, and disposing an input releases memory the new array still uses.
+        /// To keep using an input array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(children.Data.Retain())</c> instead; for a buffer, pass
+        /// <c>buffer.Retain()</c>.
+        /// </remarks>
         public SparseUnionArray(
             IArrowType dataType,
             int length,

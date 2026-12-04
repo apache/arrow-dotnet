@@ -116,6 +116,17 @@ namespace Apache.Arrow
             ? ZeroOffset
             : ValueOffsetsBuffer.Span.CastTo<long>().Slice(Offset, Length + 1);
 
+        /// <summary>
+        /// Creates a list array from an offsets buffer, a values array and a validity bitmap.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="values"/>,
+        /// <paramref name="valueOffsetsBuffer"/> and <paramref name="nullBitmapBuffer"/> without
+        /// adding references to them. Disposing the new array releases their memory, and disposing
+        /// an input releases memory the new array still uses. To keep using the values array
+        /// independently, pass <c>ArrowArrayFactory.BuildArray(values.Data.Retain())</c> instead;
+        /// for a buffer, pass <c>buffer.Retain()</c>.
+        /// </remarks>
         public LargeListArray(IArrowType dataType, int length,
             ArrowBuffer valueOffsetsBuffer, IArrowArray values,
             ArrowBuffer nullBitmapBuffer, int nullCount = 0, int offset = 0)

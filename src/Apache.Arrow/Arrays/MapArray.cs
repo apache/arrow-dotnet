@@ -116,6 +116,18 @@ namespace Apache.Arrow
         public IArrowArray Keys => KeyValues.Fields[0];
         public new IArrowArray Values => KeyValues.Fields[1];
 
+        /// <summary>
+        /// Creates a map array from an offsets buffer, a struct array of key-value entries and a
+        /// validity bitmap.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="structs"/>,
+        /// <paramref name="valueOffsetsBuffer"/> and <paramref name="nullBitmapBuffer"/> without
+        /// adding references to them. Disposing the new array releases their memory, and disposing
+        /// an input releases memory the new array still uses. To keep using the entries array
+        /// independently, pass <c>ArrowArrayFactory.BuildArray(structs.Data.Retain())</c> instead;
+        /// for a buffer, pass <c>buffer.Retain()</c>.
+        /// </remarks>
         public MapArray(IArrowType dataType, int length,
             ArrowBuffer valueOffsetsBuffer, IArrowArray structs,
             ArrowBuffer nullBitmapBuffer, int nullCount = 0, int offset = 0)

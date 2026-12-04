@@ -69,6 +69,16 @@ namespace Apache.Arrow
             }
         }
 
+        /// <summary>
+        /// Creates a record batch from column arrays.
+        /// </summary>
+        /// <remarks>
+        /// The new record batch takes ownership of the arrays in <paramref name="data"/> without
+        /// adding references to them. Disposing the new record batch releases their memory, and
+        /// disposing an input array releases memory the new record batch still uses. To keep using
+        /// an input array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(input.Data.Retain())</c> instead.
+        /// </remarks>
         public RecordBatch(Schema schema, IEnumerable<IArrowArray> data, int length)
         {
             if (length < 0)

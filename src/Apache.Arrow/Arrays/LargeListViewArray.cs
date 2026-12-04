@@ -147,6 +147,19 @@ namespace Apache.Arrow
 
         public ReadOnlySpan<long> Sizes => SizesBuffer.Span.CastTo<long>().Slice(Offset, Length);
 
+        /// <summary>
+        /// Creates a list-view array from offsets and sizes buffers, a values array and a validity
+        /// bitmap.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="values"/>,
+        /// <paramref name="valueOffsetsBuffer"/>, <paramref name="sizesBuffer"/> and
+        /// <paramref name="nullBitmapBuffer"/> without adding references to them. Disposing the new
+        /// array releases their memory, and disposing an input releases memory the new array still
+        /// uses. To keep using the values array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(values.Data.Retain())</c> instead; for a buffer, pass
+        /// <c>buffer.Retain()</c>.
+        /// </remarks>
         public LargeListViewArray(IArrowType dataType, int length,
             ArrowBuffer valueOffsetsBuffer, ArrowBuffer sizesBuffer, IArrowArray values,
             ArrowBuffer nullBitmapBuffer, int nullCount = 0, int offset = 0)

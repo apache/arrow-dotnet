@@ -54,6 +54,12 @@ public partial class RunEndEncodedArray : Array, IIndexes
     /// </summary>
     /// <param name="runEnds">The run ends array (must be Int16Array, Int32Array, or Int64Array).</param>
     /// <param name="values">The values array (can be any type).</param>
+    /// <remarks>
+    /// The new array takes ownership of <paramref name="runEnds"/> and <paramref name="values"/>
+    /// without adding references to them. Disposing the new array releases their memory, and
+    /// disposing an input releases memory the new array still uses. To keep using an input array
+    /// independently, pass <c>ArrowArrayFactory.BuildArray(input.Data.Retain())</c> instead.
+    /// </remarks>
     public RunEndEncodedArray(IArrowArray runEnds, IArrowArray values)
         : this(CreateArrayData(runEnds, values), runEnds, values)
     {

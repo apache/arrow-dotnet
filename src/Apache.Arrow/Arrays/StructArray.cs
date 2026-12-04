@@ -27,6 +27,17 @@ namespace Apache.Arrow
         public IReadOnlyList<IArrowArray> Fields =>
             LazyInitializer.EnsureInitialized(ref _fields, InitializeFields);
 
+        /// <summary>
+        /// Creates a struct array from child arrays and a validity bitmap.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="children"/> and
+        /// <paramref name="nullBitmapBuffer"/> without adding references to them. Disposing the new
+        /// array releases their memory, and disposing an input releases memory the new array still
+        /// uses. To keep using an input array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(children.Data.Retain())</c> instead; for a buffer, pass
+        /// <c>buffer.Retain()</c>.
+        /// </remarks>
         public StructArray(
             IArrowType dataType, int length,
             IEnumerable<IArrowArray> children,

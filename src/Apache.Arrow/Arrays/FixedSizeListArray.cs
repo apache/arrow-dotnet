@@ -132,6 +132,17 @@ namespace Apache.Arrow
 
         public IArrowArray Values { get; }
 
+        /// <summary>
+        /// Creates a fixed-size list array from a values array and a validity bitmap.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="values"/> and
+        /// <paramref name="nullBitmapBuffer"/> without adding references to them. Disposing the new
+        /// array releases their memory, and disposing an input releases memory the new array still
+        /// uses. To keep using the values array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(values.Data.Retain())</c> instead; for a buffer, pass
+        /// <c>buffer.Retain()</c>.
+        /// </remarks>
         public FixedSizeListArray(IArrowType dataType, int length,
             IArrowArray values, ArrowBuffer nullBitmapBuffer,
             int nullCount = 0, int offset = 0)

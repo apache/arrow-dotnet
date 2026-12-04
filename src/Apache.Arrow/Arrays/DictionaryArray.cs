@@ -44,6 +44,16 @@ namespace Apache.Arrow
             Dictionary = ArrowArrayFactory.BuildArray(data.Dictionary);
         }
 
+        /// <summary>
+        /// Creates a dictionary array from an indices array and a dictionary.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="indicesArray"/> and
+        /// <paramref name="dictionary"/> without adding references to them. Disposing the new array
+        /// releases their memory, and disposing an input releases memory the new array still uses.
+        /// To keep using an input array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(input.Data.Retain())</c> instead.
+        /// </remarks>
         public DictionaryArray(DictionaryType dataType, IArrowArray indicesArray, IArrowArray dictionary) :
             base(new ArrayData(dataType, indicesArray.Length, indicesArray.Data.NullCount, indicesArray.Data.Offset, indicesArray.Data.Buffers, indicesArray.Data.Children, dictionary.Data))
         {

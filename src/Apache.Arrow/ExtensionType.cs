@@ -99,12 +99,30 @@ namespace Apache.Arrow
 
         private ArrayData _data;
 
+        /// <summary>
+        /// Creates an extension array that wraps a storage array.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="storage"/> without adding a reference
+        /// to it. Disposing the new array releases that memory, and disposing
+        /// <paramref name="storage"/> releases memory the new array still uses. To keep using it
+        /// independently, pass <c>ArrowArrayFactory.BuildArray(storage.Data.Retain())</c> instead.
+        /// </remarks>
         public ExtensionArray(ExtensionType extensionType, IArrowArray storage)
         {
             ExtensionType = extensionType ?? throw new ArgumentNullException(nameof(extensionType));
             Storage = storage ?? throw new ArgumentNullException(nameof(storage));
         }
 
+        /// <summary>
+        /// Creates an extension array that wraps a storage array.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="storage"/> without adding a reference
+        /// to it. Disposing the new array releases that memory, and disposing
+        /// <paramref name="storage"/> releases memory the new array still uses. To keep using it
+        /// independently, pass <c>ArrowArrayFactory.BuildArray(storage.Data.Retain())</c> instead.
+        /// </remarks>
         public ExtensionArray(IArrowArray storage)
         {
             Storage = storage ?? throw new ArgumentNullException(nameof(storage));
