@@ -76,7 +76,7 @@ namespace Apache.Arrow.Memory
         {
             var owner = _owner ?? throw new ObjectDisposedException(nameof(NativeBuffer<TItem, TTracker>));
             _owner = null;
-            return new ArrowBuffer(owner);
+            return new ArrowBuffer(owner, AllocationLifetime.Finalized);
         }
 
         /// <summary>

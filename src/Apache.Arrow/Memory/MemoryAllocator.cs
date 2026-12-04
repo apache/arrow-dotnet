@@ -46,6 +46,30 @@ namespace Apache.Arrow.Memory
 
         protected int Alignment { get; }
 
+        /// <summary>
+        /// What happens to memory from this allocator if the buffer that owns it is never disposed.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Buffers built from this allocator's memory release it from a finalizer only when this is
+        /// <see cref="AllocationLifetime.Finalized"/>. An allocator that pools memory should not
+        /// report <see cref="AllocationLifetime.Finalized"/>: a finalizer could then return memory
+        /// to the pool while a span over it is still in use.
+        /// </para>
+        /// <para>
+        /// This must describe the memory truthfully. An allocator that reports
+        /// <see cref="AllocationLifetime.GarbageCollected"/> or <see cref="AllocationLifetime.CallerOwned"/>
+        /// must not return owners that free or recycle their memory from a finalizer of their own.
+        /// </para>
+        /// <para>
+        /// The default is <see cref="AllocationLifetime.Finalized"/>, which is how buffers from
+        /// every allocator have always behaved, so existing allocators are unaffected. Overrides
+        /// must not return <see cref="AllocationLifetime.Unspecified"/>:
+        /// <see cref="Allocate"/> throws <see cref="InvalidOperationException"/> if they do.
+        /// </para>
+        /// </remarks>
+        public virtual AllocationLifetime Lifetime => AllocationLifetime.Finalized;
+
         protected MemoryAllocator(int alignment = DefaultAlignment)
         {
             Statistics = new Stats();
@@ -57,6 +81,15 @@ namespace Apache.Arrow.Memory
             if (length < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(length));
+            }
+
+            // Check before allocating, so that memory is never allocated that a buffer would then
+            // refuse to take ownership of.
+            AllocationLifetime lifetime = Lifetime;
+            if (!AllocationLifetimeValidation.IsValid(lifetime))
+            {
+                throw new InvalidOperationException(
+                    $"{GetType().Name}.{nameof(Lifetime)} is {lifetime}. {AllocationLifetimeValidation.InvalidMessage}");
             }
 
             if (length == 0)

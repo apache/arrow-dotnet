@@ -222,7 +222,7 @@ namespace Apache.Arrow.Ipc
         {
             // The dictionary is shared by every batch that uses it and can outlive both the reader
             // and the dictionaries that replace it, so its buffers hold references to the body.
-            MessageBody body = memoryOwner == null ? null : new MessageBody(memoryOwner);
+            MessageBody body = memoryOwner == null ? null : new MessageBody(memoryOwner, _allocator.Lifetime);
             IList<IArrowArray> arrays = null;
             try
             {

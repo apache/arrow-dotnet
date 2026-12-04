@@ -272,7 +272,7 @@ namespace Apache.Arrow.C
             {
                 int length = checked((int)cArray->offset + (int)cArray->length);
                 int validityLength = checked((int)BitUtility.RoundUpToMultipleOf8(length) / 8);
-                return (cArray->buffers[0] == null) ? ArrowBuffer.Empty : new ArrowBuffer(AddMemory((IntPtr)cArray->buffers[0], 0, validityLength));
+                return (cArray->buffers[0] == null) ? ArrowBuffer.Empty : new ArrowBuffer(AddMemory((IntPtr)cArray->buffers[0], 0, validityLength), AllocationLifetime.Finalized);
             }
 
             private ArrowBuffer ImportCArrayBuffer(CArrowArray* cArray, int i, int lengthBytes)
@@ -280,7 +280,7 @@ namespace Apache.Arrow.C
                 if (lengthBytes > 0)
                 {
                     Debug.Assert(cArray->buffers[i] != null);
-                    return new ArrowBuffer(AddMemory((IntPtr)cArray->buffers[i], 0, lengthBytes));
+                    return new ArrowBuffer(AddMemory((IntPtr)cArray->buffers[i], 0, lengthBytes), AllocationLifetime.Finalized);
                 }
                 else
                 {

@@ -1642,7 +1642,7 @@ namespace Apache.Arrow
                 // Allocators don't have to return zeroed memory, and may return more than was requested,
                 // so clear everything past the written bytes explicitly
                 owner.Memory.Span.Slice(byteLength).Clear();
-                return Track(new ArrowBuffer(owner));
+                return Track(new ArrowBuffer(owner, (_allocator ?? MemoryAllocator.Default.Value).Lifetime));
             }
 
             private ArrowBuffer ConcatenateLargeOffsetBuffer()
