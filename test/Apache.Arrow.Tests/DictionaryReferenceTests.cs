@@ -15,7 +15,6 @@
 
 using System;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using Apache.Arrow.Ipc;
 using Apache.Arrow.Memory;
@@ -246,75 +245,7 @@ namespace Apache.Arrow.Tests
                 : new ArrowStreamReader(stream, allocator, Codecs(body), leaveOpen: false);
         }
 
-        private static DeflateCodecFactory Codecs(Body body) =>
-            new DeflateCodecFactory { Incompressible = body == Body.StoredUncompressed };
-
-        /// <summary>
-        /// Compresses with Deflate, whatever codec type is requested. When incompressible, its
-        /// output is always larger than its input, so the writer stores buffers uncompressed and
-        /// the reader never decompresses one.
-        /// </summary>
-        internal sealed class DeflateCodecFactory : ICompressionCodecFactory
-        {
-            public bool Incompressible { get; set; }
-
-            public ICompressionCodec CreateCodec(CompressionCodecType compressionCodecType) => new DeflateCodec(Incompressible);
-
-            public ICompressionCodec CreateCodec(CompressionCodecType compressionCodecType, int? compressionLevel) => new DeflateCodec(Incompressible);
-
-            private sealed class DeflateCodec : ICompressionCodec
-            {
-                private readonly bool _incompressible;
-
-                public DeflateCodec(bool incompressible)
-                {
-                    _incompressible = incompressible;
-                }
-
-                public void Compress(ReadOnlyMemory<byte> source, Stream destination)
-                {
-                    if (_incompressible)
-                    {
-                        destination.Write(new byte[source.Length + 1], 0, source.Length + 1);
-                        return;
-                    }
-
-                    using var deflate = new DeflateStream(destination, CompressionLevel.Fastest, leaveOpen: true);
-                    deflate.Write(source.ToArray(), 0, source.Length);
-                }
-
-                public int Decompress(ReadOnlyMemory<byte> source, Memory<byte> destination)
-                {
-                    if (_incompressible)
-                    {
-                        // Empty buffers are still passed here, with an uncompressed length of zero
-                        if (!destination.IsEmpty)
-                        {
-                            throw new InvalidOperationException("Nothing was compressed, so nothing should be decompressed.");
-                        }
-                        return 0;
-                    }
-
-                    using var deflate = new DeflateStream(new MemoryStream(source.ToArray()), CompressionMode.Decompress);
-                    byte[] output = new byte[destination.Length];
-                    int total = 0;
-                    int read;
-                    while (total < output.Length && (read = deflate.Read(output, total, output.Length - total)) > 0)
-                    {
-                        total += read;
-                    }
-                    if (deflate.ReadByte() != -1)
-                    {
-                        throw new InvalidDataException("The decompressed data is larger than the destination.");
-                    }
-                    output.AsSpan(0, total).CopyTo(destination.Span);
-                    return total;
-                }
-
-                public void Dispose()
-                {
-                }
-            }
-        }
+        private static TestDeflateCodecFactory Codecs(Body body) =>
+            new TestDeflateCodecFactory { Incompressible = body == Body.StoredUncompressed };
     }
 }

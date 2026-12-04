@@ -217,8 +217,8 @@ namespace Apache.Arrow.Ipc
         /// <summary>
         /// Builds a record batch whose buffers hold references to the message body, so that anything
         /// that shares them, such as a slice, a retained array or an exported array, keeps the body
-        /// alive after the batch is disposed. The batch holds a reference of its own, which it
-        /// releases when it is disposed.
+        /// alive after the batch is disposed. The batch holds no reference of its own: the body is
+        /// released along with the last buffer that refers to it.
         /// </summary>
         /// <param name="memoryOwner">
         /// The message body, of which this takes ownership, including on failure.

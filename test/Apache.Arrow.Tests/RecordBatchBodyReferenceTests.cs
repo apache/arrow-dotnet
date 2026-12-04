@@ -405,8 +405,8 @@ namespace Apache.Arrow.Tests
             }
         }
 
-        private static DictionaryReferenceTests.DeflateCodecFactory Codecs(Body body) =>
-            new DictionaryReferenceTests.DeflateCodecFactory { Incompressible = body == Body.StoredUncompressed };
+        private static TestDeflateCodecFactory Codecs(Body body) =>
+            new TestDeflateCodecFactory { Incompressible = body == Body.StoredUncompressed };
 
         /// <summary>
         /// A stream that is not a <see cref="MemoryStream"/>, so that the reader reads it as it
