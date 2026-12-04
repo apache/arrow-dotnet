@@ -52,7 +52,7 @@ namespace Apache.Arrow.Memory
         {
             get
             {
-                if (Volatile.Read(ref _owner) == null)
+                if (_owner == null)
                 {
                     ThrowDisposed();
                 }
@@ -62,7 +62,8 @@ namespace Apache.Arrow.Memory
 
         public SharedMemoryHandle Retain()
         {
-            SharedMemoryOwner owner = Volatile.Read(ref _owner);
+            // Read the owner once, so a concurrent release can't make it null after the check.
+            SharedMemoryOwner owner = _owner;
             if (owner == null)
             {
                 ThrowDisposed();
