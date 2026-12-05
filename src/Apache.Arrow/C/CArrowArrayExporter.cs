@@ -68,7 +68,14 @@ namespace Apache.Arrow.C
             try
             {
                 ConvertArray(allocationOwner, array.Data, cArray);
+                SetReleaseOrUndo(allocationOwner, cArray);
                 allocationOwner = null;
+            }
+            catch
+            {
+                // The struct may point to memory that is freed below: leave it released.
+                *cArray = default;
+                throw;
             }
             finally
             {
@@ -124,7 +131,14 @@ namespace Apache.Arrow.C
             try
             {
                 ConvertRecordBatch(allocationOwner, batch, cArray);
+                SetReleaseOrUndo(allocationOwner, cArray);
                 allocationOwner = null;
+            }
+            catch
+            {
+                // The struct may point to memory that is freed below: leave it released.
+                *cArray = default;
+                throw;
             }
             finally
             {
@@ -137,8 +151,9 @@ namespace Apache.Arrow.C
             cArray->length = array.Length;
             cArray->offset = array.Offset;
             cArray->null_count = array.NullCount; // The C Data interface allows the null count to be -1
-            cArray->release = ReleaseArrayPtr;
-            cArray->private_data = MakePrivateData(sharedOwner);
+            // Set by SetRelease once the whole array has been converted
+            cArray->release = default;
+            cArray->private_data = null;
 
             cArray->n_buffers = array.Buffers?.Length ?? 0;
             cArray->buffers = null;
@@ -212,8 +227,9 @@ namespace Apache.Arrow.C
             cArray->length = batch.Length;
             cArray->offset = 0;
             cArray->null_count = 0;
-            cArray->release = ReleaseArrayPtr;
-            cArray->private_data = MakePrivateData(sharedOwner);
+            // Set by SetRelease once the whole batch has been converted
+            cArray->release = default;
+            cArray->private_data = null;
 
             cArray->n_buffers = 1;
             cArray->buffers = (byte**)sharedOwner.Allocate(IntPtr.Size);
@@ -255,6 +271,65 @@ namespace Apache.Arrow.C
             }
             DisposePrivateData(&cArray->private_data);
             cArray->release = default;
+        }
+
+        /// <summary>
+        /// Sets the release callbacks with <see cref="SetRelease"/>, and if that fails partway,
+        /// frees the handles it made before the caller disposes the owner, so they don't keep it
+        /// alive.
+        /// </summary>
+        private unsafe static void SetReleaseOrUndo(ExportedAllocationOwner sharedOwner, CArrowArray* cArray)
+        {
+            try
+            {
+                SetRelease(sharedOwner, cArray);
+            }
+            catch
+            {
+                UndoSetRelease(cArray);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Frees the handles that <see cref="SetRelease"/> made and clears the release callbacks.
+        /// The owner's references aren't released one by one: the caller disposes it.
+        /// </summary>
+        private unsafe static void UndoSetRelease(CArrowArray* cArray)
+        {
+            for (long i = 0; i < cArray->n_children; i++)
+            {
+                UndoSetRelease(cArray->children[i]);
+            }
+            if (cArray->dictionary != null)
+            {
+                UndoSetRelease(cArray->dictionary);
+            }
+            if (cArray->private_data != null)
+            {
+                GCHandle.FromIntPtr((IntPtr)cArray->private_data).Free();
+                cArray->private_data = null;
+            }
+            cArray->release = default;
+        }
+
+        /// <summary>
+        /// Sets the release callback of <paramref name="cArray"/> and everything under it, once
+        /// conversion has succeeded. Until then nothing refers to the owner, so a failed export
+        /// leaves nothing for a consumer to release.
+        /// </summary>
+        private unsafe static void SetRelease(ExportedAllocationOwner sharedOwner, CArrowArray* cArray)
+        {
+            for (long i = 0; i < cArray->n_children; i++)
+            {
+                SetRelease(sharedOwner, cArray->children[i]);
+            }
+            if (cArray->dictionary != null)
+            {
+                SetRelease(sharedOwner, cArray->dictionary);
+            }
+            cArray->private_data = MakePrivateData(sharedOwner);
+            cArray->release = ReleaseArrayPtr;
         }
 
         private unsafe static CArrowArray* MakeArray(ExportedAllocationOwner sharedOwner)
