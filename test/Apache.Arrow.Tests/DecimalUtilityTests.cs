@@ -251,6 +251,56 @@ namespace Apache.Arrow.Tests
                 }
             }
 
+            // Parsing pads the digits with zeros up to the scale. Buffers of up to 256 chars are
+            // on the stack and larger ones on the heap, so cover both sides of that boundary.
+            [Theory]
+            [InlineData(254)]
+            [InlineData(255)]
+            [InlineData(256)]
+            [InlineData(257)]
+            [InlineData(1_000_000)]
+            public void FromStringPaddedToALargeScale(int scale)
+            {
+                string expected = "0." + new string('0', scale);
+                foreach (int byteWidth in new[] { 4, 8, 16, 32 })
+                {
+                    TestFromString("0", int.MaxValue, scale, byteWidth, expected);
+                }
+            }
+
+            [Theory]
+            [InlineData(254)]
+            [InlineData(255)]
+            [InlineData(256)]
+            [InlineData(257)]
+            [InlineData(1_000_000)]
+            public void FromStringWithALongFraction(int scale)
+            {
+                string value = "0." + new string('0', scale - 1) + "1";
+                foreach (int byteWidth in new[] { 4, 8, 16, 32 })
+                {
+                    TestFromString(value, int.MaxValue, scale, byteWidth, value);
+                }
+            }
+
+            [Theory]
+            [InlineData(4)]
+            [InlineData(8)]
+            [InlineData(16)]
+            [InlineData(32)]
+            public void FromStringPaddedBeyondTheWidth_Throws(int byteWidth)
+            {
+                byte[] bytes = new byte[byteWidth];
+                Assert.Throws<OverflowException>(() => DecimalUtility.GetBytes("1", int.MaxValue, 300, byteWidth, bytes));
+            }
+
+            [Fact]
+            public void FromStringWithAScaleTooLargeToPad_Throws()
+            {
+                byte[] bytes = new byte[16];
+                Assert.Throws<OverflowException>(() => DecimalUtility.GetBytes("0", int.MaxValue, int.MaxValue, 16, bytes));
+            }
+
             [Theory]
             [InlineData("", 10, 2, 16, typeof(ArgumentException))]
             [InlineData("", 10, 2, 32, typeof(ArgumentException))]
