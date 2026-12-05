@@ -554,7 +554,19 @@ namespace Apache.Arrow.Scalars.Variant
         /// <see cref="VariantMetadataBuilder.CollectFieldNames(VariantReader)"/> during
         /// the metadata-collection phase of a two-pass encode to accumulate them.
         /// </remarks>
+        /// <exception cref="System.IO.InvalidDataException">
+        /// The value is malformed: for example, objects and arrays are nested more than 128
+        /// deep, the values of an object's fields overlap, or a value runs past the space it is
+        /// given. The value is checked before anything is written, so nothing has been written
+        /// when this is thrown.
+        /// </exception>
         public void CopyValue(VariantReader source)
+        {
+            VariantValidator.Validate(source.Value);
+            CopyValueCore(source);
+        }
+
+        private void CopyValueCore(VariantReader source)
         {
             switch (source.BasicType)
             {
@@ -572,7 +584,7 @@ namespace Apache.Arrow.Scalars.Variant
                     for (int i = 0; i < obj.FieldCount; i++)
                     {
                         WriteFieldName(obj.GetFieldName(i));
-                        CopyValue(obj.GetFieldValue(i));
+                        CopyValueCore(obj.GetFieldValue(i));
                     }
                     EndObject();
                     return;
@@ -582,7 +594,7 @@ namespace Apache.Arrow.Scalars.Variant
                     BeginArray();
                     for (int i = 0; i < arr.ElementCount; i++)
                     {
-                        CopyValue(arr.GetElement(i));
+                        CopyValueCore(arr.GetElement(i));
                     }
                     EndArray();
                     return;
