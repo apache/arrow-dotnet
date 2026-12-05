@@ -388,16 +388,57 @@ namespace Apache.Arrow.Scalars.Tests
         private static byte ObjectHeader(int offsetSize) =>
             VariantEncodingHelper.MakeObjectHeader(fieldIdSize: 1, offsetSize: offsetSize, isLarge: false);
 
-        // Fields f00..fNN with fNN = NN, inserted in reverse so the writer stores the values in
-        // the opposite order to the field offsets.
+        // Fields f00..fNN with fNN = NN, with the values stored in the reverse of field order.
+        // The writer stores values in field order, so this rewrites them: the validator must sort
+        // the offsets to check the ranges.
         private static (byte[] Metadata, byte[] Value) EncodeFieldsInReverseOrder(int fieldCount)
         {
             Dictionary<string, VariantValue> fields = new Dictionary<string, VariantValue>();
-            for (int i = fieldCount - 1; i >= 0; i--)
+            for (int i = 0; i < fieldCount; i++)
             {
                 fields[$"f{i:D2}"] = VariantValue.FromInt32(i);
             }
-            return new VariantBuilder().Encode(VariantValue.FromObject(fields));
+            (byte[] metadata, byte[] value) = new VariantBuilder().Encode(VariantValue.FromObject(fields));
+
+            VariantEncodingHelper.ParseObjectHeader(value[0], out int fieldIdSize, out int offsetSize, out bool isLarge);
+            Assert.False(isLarge);
+            int offsetsStart = 2 + fieldCount * fieldIdSize;
+            int dataStart = offsetsStart + (fieldCount + 1) * offsetSize;
+            int[] offsets = new int[fieldCount + 1];
+            for (int i = 0; i <= fieldCount; i++)
+            {
+                offsets[i] = ReadOffset(value, offsetsStart + i * offsetSize, offsetSize);
+                Assert.True(i == 0 || offsets[i] > offsets[i - 1], "expected the writer to store values in field order");
+            }
+
+            byte[] reordered = (byte[])value.Clone();
+            int total = offsets[fieldCount];
+            for (int i = 0; i < fieldCount; i++)
+            {
+                int length = offsets[i + 1] - offsets[i];
+                int newOffset = total - offsets[i + 1];
+                value.AsSpan(dataStart + offsets[i], length).CopyTo(reordered.AsSpan(dataStart + newOffset, length));
+                WriteOffset(reordered, offsetsStart + i * offsetSize, offsetSize, newOffset);
+            }
+            return (metadata, reordered);
+        }
+
+        private static int ReadOffset(byte[] buffer, int position, int size)
+        {
+            int result = 0;
+            for (int i = 0; i < size; i++)
+            {
+                result |= buffer[position + i] << (8 * i);
+            }
+            return result;
+        }
+
+        private static void WriteOffset(byte[] buffer, int position, int size, int offset)
+        {
+            for (int i = 0; i < size; i++)
+            {
+                buffer[position + i] = (byte)(offset >> (8 * i));
+            }
         }
 
         // Each level: [array, 4-byte offsets][1 element][0][length of child][child]

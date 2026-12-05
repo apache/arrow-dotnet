@@ -197,8 +197,8 @@ namespace Apache.Arrow.Scalars.Variant
 
                 if (!ordered)
                 {
-                    // The spec lets values appear in any order, and our own writer stores them in
-                    // insertion order rather than field order, so this path is common.
+                    // The spec lets values appear in any order. Our own writer stores them in field
+                    // order, but other writers need not.
                     if (rented != null)
                     {
                         Array.Sort(rented, 0, count);
