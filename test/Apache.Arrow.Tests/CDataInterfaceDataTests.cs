@@ -275,6 +275,73 @@ namespace Apache.Arrow.Tests
             array.Dispose();
         }
 
+        // A struct whose first child exports and whose second has been disposed, so export fails
+        // after part of the array has been converted.
+        private static StructArray StructWithADisposedSecondChild()
+        {
+            Int32Array first = new Int32Array.Builder().AppendRange(new[] { 1, 2, 3 }).Build();
+            Int32Array second = new Int32Array.Builder().AppendRange(new[] { 4, 5, 6 }).Build();
+            var type = new StructType(new[]
+            {
+                new Field("first", Int32Type.Default, true),
+                new Field("second", Int32Type.Default, true),
+            });
+            var array = new StructArray(type, 3, new IArrowArray[] { first, second }, ArrowBuffer.Empty, 0);
+            second.Dispose();
+            return array;
+        }
+
+        [Fact]
+        public unsafe void FailedArrayExportLeavesTheArrayReleased()
+        {
+            using StructArray array = StructWithADisposedSecondChild();
+            CArrowArray* cArray = CArrowArray.Create();
+            try
+            {
+                Assert.Throws<ObjectDisposedException>(() => CArrowArrayExporter.ExportArray(array, cArray));
+
+                // Nothing is left for a consumer to release, or to read
+                Assert.True(cArray->release == default);
+                Assert.True(cArray->children == null);
+                Assert.True(cArray->private_data == null);
+            }
+            finally
+            {
+                CArrowArray.Free(cArray);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public unsafe void FailedRecordBatchExportLeavesTheArrayReleased(bool transferOwnership)
+        {
+            Int32Array first = new Int32Array.Builder().AppendRange(new[] { 1, 2, 3 }).Build();
+            Int32Array second = new Int32Array.Builder().AppendRange(new[] { 4, 5, 6 }).Build();
+            var schema = new Schema.Builder()
+                .Field(f => f.Name("first").DataType(Int32Type.Default))
+                .Field(f => f.Name("second").DataType(Int32Type.Default))
+                .Build();
+            var batch = new RecordBatch(schema, new IArrowArray[] { first, second }, 3);
+            second.Dispose();
+
+            CArrowArray* cArray = CArrowArray.Create();
+            try
+            {
+                Assert.Throws<ObjectDisposedException>(
+                    () => CArrowArrayExporter.ExportRecordBatch(batch, cArray, transferOwnership));
+
+                Assert.True(cArray->release == default);
+                Assert.True(cArray->children == null);
+                Assert.True(cArray->private_data == null);
+            }
+            finally
+            {
+                CArrowArray.Free(cArray);
+                batch.Dispose();
+            }
+        }
+
         [Fact]
         public unsafe void ExportRecordBatch_LargerThan2GB_Succeeds()
         {
