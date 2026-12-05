@@ -119,12 +119,15 @@ namespace Apache.Arrow
         }
 
         /// <summary>
-        /// Slice this ArrayData without ownership tracking. The returned slice shares
-        /// the underlying buffers but does not keep them alive — the caller must ensure
-        /// the original ArrayData outlives the slice.
-        /// Consider using <see cref="SliceShared"/> instead, which uses reference counting
-        /// to keep the underlying buffers alive for the lifetime of the slice.
+        /// Slices this ArrayData without taking ownership of its memory. The result shares the
+        /// original's buffers but does not keep them alive, so it is valid only until the
+        /// original is disposed. Disposing the result can release those shared buffers, which
+        /// also invalidates the original.
         /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(int, int)"/> instead and dispose the slice when done.
+        /// </remarks>
         public ArrayData Slice(int offset, int length)
         {
             if (offset > Length)

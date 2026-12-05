@@ -20,6 +20,14 @@ namespace Apache.Arrow
 {
     public abstract class Array : IArrowArray
     {
+        /// <summary>
+        /// Gets the array's data: its type, length, buffers and children.
+        /// </summary>
+        /// <remarks>
+        /// The data belongs to the array: don't dispose it, because that releases memory the array
+        /// still uses. To keep the data after the array is disposed, use
+        /// <see cref="ArrayData.Retain"/> and dispose the result when done.
+        /// </remarks>
         public ArrayData Data { get; }
 
         protected Array(ArrayData data)
@@ -61,9 +69,15 @@ namespace Apache.Arrow
         }
 
         /// <summary>
-        /// Slice this array without changing ownership. The returned slice may
-        /// become invalid if the original array is disposed.
+        /// Slices this array without taking ownership of its memory. The result shares the
+        /// original's buffers but does not keep them alive, so it is valid only until the
+        /// original is disposed. Disposing the result can release those shared buffers, which
+        /// also invalidates the original.
         /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(int, int)"/> instead and dispose the slice when done.
+        /// </remarks>
         public Array Slice(int offset, int length)
         {
             return ArrowArrayFactory.Slice(this, offset, length) as Array;

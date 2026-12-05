@@ -54,11 +54,30 @@ namespace Apache.Arrow
         public string Name => Field.Name;
         public IArrowType Type => Field.DataType;
 
+        /// <summary>
+        /// Slices this column without taking ownership of its memory. The result shares the
+        /// original's buffers but does not keep them alive, so it is valid only until the
+        /// original is disposed. Disposing the result does not release any memory.
+        /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(int, int)"/> instead and dispose the slice when done.
+        /// </remarks>
         public Column Slice(int offset, int length)
         {
             return new Column(Field, Data.Slice(offset, length));
         }
 
+        /// <summary>
+        /// Slices this column from <paramref name="offset"/> to the end without taking
+        /// ownership of its memory. The result shares the original's buffers but does not keep
+        /// them alive, so it is valid only until the original is disposed. Disposing the result
+        /// does not release any memory.
+        /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(int)"/> instead and dispose the slice when done.
+        /// </remarks>
         public Column Slice(int offset)
         {
             return new Column(Field, Data.Slice(offset));

@@ -94,17 +94,44 @@ namespace Apache.Arrow
     /// </summary>
     public class ExtensionArray : IArrowArray
     {
+        /// <summary>
+        /// Gets the storage array that holds this array's values.
+        /// </summary>
+        /// <remarks>
+        /// The returned array belongs to this array: don't dispose it, because that releases memory
+        /// this array still uses. It remains valid only until this array is disposed. To keep it
+        /// longer, use <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the
+        /// result when done.
+        /// </remarks>
         public IArrowArray Storage { get; }
         public ExtensionType ExtensionType { get; }
 
         private ArrayData _data;
 
+        /// <summary>
+        /// Creates an extension array that wraps a storage array.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="storage"/> without adding a reference
+        /// to it. Disposing the new array releases that memory, and disposing
+        /// <paramref name="storage"/> releases memory the new array still uses. To keep using it
+        /// independently, pass <c>ArrowArrayFactory.BuildArray(storage.Data.Retain())</c> instead.
+        /// </remarks>
         public ExtensionArray(ExtensionType extensionType, IArrowArray storage)
         {
             ExtensionType = extensionType ?? throw new ArgumentNullException(nameof(extensionType));
             Storage = storage ?? throw new ArgumentNullException(nameof(storage));
         }
 
+        /// <summary>
+        /// Creates an extension array that wraps a storage array.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="storage"/> without adding a reference
+        /// to it. Disposing the new array releases that memory, and disposing
+        /// <paramref name="storage"/> releases memory the new array still uses. To keep using it
+        /// independently, pass <c>ArrowArrayFactory.BuildArray(storage.Data.Retain())</c> instead.
+        /// </remarks>
         public ExtensionArray(IArrowArray storage)
         {
             Storage = storage ?? throw new ArgumentNullException(nameof(storage));

@@ -138,6 +138,15 @@ namespace Apache.Arrow
             }
         }
 
+        /// <summary>
+        /// Gets the array that holds the values of all the lists.
+        /// </summary>
+        /// <remarks>
+        /// The returned array belongs to this array: don't dispose it, because that releases memory
+        /// this array still uses. It remains valid only until this array is disposed. To keep it
+        /// longer, use <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the
+        /// result when done.
+        /// </remarks>
         public IArrowArray Values { get; }
 
         public ArrowBuffer ValueOffsetsBuffer => Data.Buffers[1];
@@ -148,6 +157,19 @@ namespace Apache.Arrow
 
         public ReadOnlySpan<int> Sizes => SizesBuffer.Span.CastTo<int>().Slice(Offset, Length);
 
+        /// <summary>
+        /// Creates a list-view array from offsets and sizes buffers, a values array and a validity
+        /// bitmap.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="values"/>,
+        /// <paramref name="valueOffsetsBuffer"/>, <paramref name="sizesBuffer"/> and
+        /// <paramref name="nullBitmapBuffer"/> without adding references to them. Disposing the new
+        /// array releases their memory, and disposing an input releases memory the new array still
+        /// uses. To keep using the values array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(values.Data.Retain())</c> instead; for a buffer, pass
+        /// <c>buffer.Retain()</c>.
+        /// </remarks>
         public ListViewArray(IArrowType dataType, int length,
             ArrowBuffer valueOffsetsBuffer, ArrowBuffer sizesBuffer, IArrowArray values,
             ArrowBuffer nullBitmapBuffer, int nullCount = 0, int offset = 0)

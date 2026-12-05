@@ -26,6 +26,17 @@ namespace Apache.Arrow
 
         public ReadOnlySpan<int> ValueOffsets => ValueOffsetBuffer.Span.CastTo<int>().Slice(Offset, Length);
 
+        /// <summary>
+        /// Creates a dense union array from child arrays, a type IDs buffer and an offsets buffer.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="children"/>, <paramref name="typeIds"/>
+        /// and <paramref name="valuesOffsetBuffer"/> without adding references to them. Disposing
+        /// the new array releases their memory, and disposing an input releases memory the new
+        /// array still uses. To keep using an input array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(children.Data.Retain())</c> instead; for a buffer, pass
+        /// <c>buffer.Retain()</c>.
+        /// </remarks>
         public DenseUnionArray(
             IArrowType dataType,
             int length,

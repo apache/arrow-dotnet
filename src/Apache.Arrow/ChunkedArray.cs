@@ -70,6 +70,15 @@ namespace Apache.Arrow
             DisposeArrays = disposeArrays;
         }
 
+        /// <summary>
+        /// Slices this chunked array without taking ownership of its memory. The result shares
+        /// the original's buffers but does not keep them alive, so it is valid only until the
+        /// original is disposed. Disposing the result does not release any memory.
+        /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(long, long)"/> instead and dispose the slice when done.
+        /// </remarks>
         public ChunkedArray Slice(long offset, long length)
         {
             if (offset >= Length)
@@ -97,6 +106,16 @@ namespace Apache.Arrow
             return new ChunkedArray(newArrays);
         }
 
+        /// <summary>
+        /// Slices this chunked array from <paramref name="offset"/> to the end without taking
+        /// ownership of its memory. The result shares the original's buffers but does not keep
+        /// them alive, so it is valid only until the original is disposed. Disposing the result
+        /// does not release any memory.
+        /// </summary>
+        /// <remarks>
+        /// To get a slice that remains valid after the original is disposed, use
+        /// <see cref="SliceShared(long)"/> instead and dispose the slice when done.
+        /// </remarks>
         public ChunkedArray Slice(long offset)
         {
             return Slice(offset, Length - offset);
@@ -134,6 +153,12 @@ namespace Apache.Arrow
             return new ChunkedArray(newArrays, disposeArrays: true);
         }
 
+        /// <summary>
+        /// Slices this chunked array from <paramref name="offset"/> to the end with shared
+        /// ownership. The result keeps the underlying buffers alive via reference counting, so
+        /// it remains valid after the original is disposed. The caller must dispose the
+        /// returned chunked array when done.
+        /// </summary>
         public ChunkedArray SliceShared(long offset)
         {
             return SliceShared(offset, Length - offset);

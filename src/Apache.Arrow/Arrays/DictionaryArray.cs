@@ -21,7 +21,25 @@ namespace Apache.Arrow
 {
     public class DictionaryArray : Array
     {
+        /// <summary>
+        /// Gets the dictionary of distinct values.
+        /// </summary>
+        /// <remarks>
+        /// The returned array belongs to this array: don't dispose it, because that releases memory
+        /// this array still uses. It remains valid only until this array is disposed. To keep it
+        /// longer, use <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the
+        /// result when done.
+        /// </remarks>
         public IArrowArray Dictionary { get; }
+        /// <summary>
+        /// Gets the indices into the dictionary.
+        /// </summary>
+        /// <remarks>
+        /// The returned array belongs to this array: don't dispose it, because that releases memory
+        /// this array still uses. It remains valid only until this array is disposed. To keep it
+        /// longer, use <c>ArrowArrayFactory.BuildArray(array.Data.Retain())</c> and dispose the
+        /// result when done.
+        /// </remarks>
         public IArrowArray Indices { get; }
         public ArrowBuffer IndicesBuffer => Data.Buffers[1];
 
@@ -44,6 +62,16 @@ namespace Apache.Arrow
             Dictionary = ArrowArrayFactory.BuildArray(data.Dictionary);
         }
 
+        /// <summary>
+        /// Creates a dictionary array from an indices array and a dictionary.
+        /// </summary>
+        /// <remarks>
+        /// The new array takes ownership of <paramref name="indicesArray"/> and
+        /// <paramref name="dictionary"/> without adding references to them. Disposing the new array
+        /// releases their memory, and disposing an input releases memory the new array still uses.
+        /// To keep using an input array independently, pass
+        /// <c>ArrowArrayFactory.BuildArray(input.Data.Retain())</c> instead.
+        /// </remarks>
         public DictionaryArray(DictionaryType dataType, IArrowArray indicesArray, IArrowArray dictionary) :
             base(new ArrayData(dataType, indicesArray.Length, indicesArray.Data.NullCount, indicesArray.Data.Offset, indicesArray.Data.Buffers, indicesArray.Data.Children, dictionary.Data))
         {
