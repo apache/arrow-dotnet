@@ -68,7 +68,7 @@ namespace Apache.Arrow.C
             try
             {
                 ConvertArray(allocationOwner, array.Data, cArray);
-                SetRelease(allocationOwner, cArray);
+                SetReleaseOrUndo(allocationOwner, cArray);
                 allocationOwner = null;
             }
             catch
@@ -131,7 +131,7 @@ namespace Apache.Arrow.C
             try
             {
                 ConvertRecordBatch(allocationOwner, batch, cArray);
-                SetRelease(allocationOwner, cArray);
+                SetReleaseOrUndo(allocationOwner, cArray);
                 allocationOwner = null;
             }
             catch
@@ -270,6 +270,46 @@ namespace Apache.Arrow.C
                 CArrowArray.CallReleaseFunc(cArray->dictionary);
             }
             DisposePrivateData(&cArray->private_data);
+            cArray->release = default;
+        }
+
+        /// <summary>
+        /// Sets the release callbacks with <see cref="SetRelease"/>, and if that fails partway,
+        /// frees the handles it made before the caller disposes the owner, so they don't keep it
+        /// alive.
+        /// </summary>
+        private unsafe static void SetReleaseOrUndo(ExportedAllocationOwner sharedOwner, CArrowArray* cArray)
+        {
+            try
+            {
+                SetRelease(sharedOwner, cArray);
+            }
+            catch
+            {
+                UndoSetRelease(cArray);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Frees the handles that <see cref="SetRelease"/> made and clears the release callbacks.
+        /// The owner's references aren't released one by one: the caller disposes it.
+        /// </summary>
+        private unsafe static void UndoSetRelease(CArrowArray* cArray)
+        {
+            for (long i = 0; i < cArray->n_children; i++)
+            {
+                UndoSetRelease(cArray->children[i]);
+            }
+            if (cArray->dictionary != null)
+            {
+                UndoSetRelease(cArray->dictionary);
+            }
+            if (cArray->private_data != null)
+            {
+                GCHandle.FromIntPtr((IntPtr)cArray->private_data).Free();
+                cArray->private_data = null;
+            }
             cArray->release = default;
         }
 
