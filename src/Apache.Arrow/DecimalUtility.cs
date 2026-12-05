@@ -192,6 +192,30 @@ namespace Apache.Arrow
             }
         }
 
+        // The most chars formatting or parsing a decimal puts on the stack
+        private const int StackAllocThreshold = 256;
+
+        /// <summary>
+        /// The most decimal digits a value of <paramref name="byteWidth"/> bytes can have: a byte
+        /// holds fewer than 2.5 digits.
+        /// </summary>
+        private static int MaxDigits(int byteWidth) => byteWidth * 5 / 2 + 1;
+
+        /// <summary>
+        /// The chars needed to hold the digits of <paramref name="value"/>, padded with zeros to
+        /// <paramref name="scale"/> digits after the point. The precision isn't used: it comes from
+        /// the type, which can come from untrusted data.
+        /// </summary>
+        private static int ParseBufferLength(string value, int scale, int neededScale)
+        {
+            long length = (long)value.Length + Math.Max(0, scale - neededScale);
+            if (length > int.MaxValue)
+            {
+                throw new OverflowException($"Decimal scale {scale} is too large to parse {value}");
+            }
+            return (int)length;
+        }
+
 #if NETCOREAPP
         internal unsafe static string GetString(in ArrowBuffer valueBuffer, int index, int precision, int scale, int byteWidth)
         {
@@ -209,8 +233,17 @@ namespace Apache.Arrow
                 integerValue = -integerValue;
             }
 
+            // The precision and scale come from the type, which can come from untrusted data, so
+            // size the buffer by the digits the value can have, and keep large buffers off the stack.
             int start = scale + 3;
-            Span<char> result = stackalloc char[start + precision];
+            long bufferLength = (long)start + Math.Min(precision, MaxDigits(byteWidth));
+            if (bufferLength < 0 || bufferLength > int.MaxValue)
+            {
+                throw new OverflowException($"Value: {integerValue} cannot be formatted with scale {scale}");
+            }
+            Span<char> result = bufferLength <= StackAllocThreshold
+                ? stackalloc char[StackAllocThreshold].Slice(0, (int)bufferLength)
+                : new char[bufferLength];
             if (!integerValue.TryFormat(result.Slice(start), out int charsWritten) || charsWritten > precision)
             {
                 throw new OverflowException($"Value: {integerValue} cannot be formatted");
@@ -267,7 +300,14 @@ namespace Apache.Arrow
                 throw new OverflowException($"Value: {integerValue} cannot be formatted");
             }
 
-            char[] result = new char[precision + 2];
+            // The precision comes from the type, which can come from untrusted data, so size the
+            // buffer by the value instead.
+            long bufferLength = (long)Math.Max(charsWritten, scale) + 3;
+            if (bufferLength > int.MaxValue)
+            {
+                throw new OverflowException($"Value: {integerValue} cannot be formatted with scale {scale}");
+            }
+            char[] result = new char[bufferLength];
             int pos = 0;
             if (negative)
             {
@@ -483,7 +523,10 @@ namespace Apache.Arrow
 
 #if NETCOREAPP
             ReadOnlySpan<char> src = value.AsSpan();
-            Span<char> buffer = stackalloc char[precision + start + 1];
+            int bufferLength = ParseBufferLength(value, scale, neededScale);
+            Span<char> buffer = bufferLength <= StackAllocThreshold
+                ? stackalloc char[StackAllocThreshold]
+                : new char[bufferLength];
 
             int end;
             if (pos == -1)
@@ -514,7 +557,7 @@ namespace Apache.Arrow
                 throw new OverflowException("Could not extract bytes from integer value " + bigInt);
             }
 #else
-            char[] buffer = new char[precision + start + 1];
+            char[] buffer = new char[ParseBufferLength(value, scale, neededScale)];
 
             int end;
             if (pos == -1)
