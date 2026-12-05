@@ -202,18 +202,32 @@ namespace Apache.Arrow
         private static int MaxDigits(int byteWidth) => byteWidth * 5 / 2 + 1;
 
         /// <summary>
-        /// The chars needed to hold the digits of <paramref name="value"/>, padded with zeros to
-        /// <paramref name="scale"/> digits after the point. The precision isn't used: it comes from
-        /// the type, which can come from untrusted data.
+        /// The zeros to append to the digits of <paramref name="value"/> to give it
+        /// <paramref name="scale"/> digits after the point. The scale comes from the type, which
+        /// can come from untrusted data, so this doesn't pad further than any value can use: a
+        /// nonzero value padded more than the width holds overflows, and padding zero changes
+        /// nothing.
         /// </summary>
-        private static int ParseBufferLength(string value, int scale, int neededScale)
+        private static int ParsePadding(string value, int scale, int neededScale, int byteWidth)
         {
-            long length = (long)value.Length + Math.Max(0, scale - neededScale);
-            if (length > int.MaxValue)
+            int padding = scale - neededScale;
+            if (padding <= MaxDigits(byteWidth))
             {
-                throw new OverflowException($"Decimal scale {scale} is too large to parse {value}");
+                return padding;
             }
-            return (int)length;
+
+            foreach (char c in value)
+            {
+                if (c > '0' && c <= '9')
+                {
+                    throw new OverflowException($"Decimal size greater than {byteWidth} bytes: {value} with scale {scale}");
+                }
+                if (c != '0' && c != '.' && c != '-' && c != '+')
+                {
+                    throw new ArgumentException($"Unable to parse {value} as decimal");
+                }
+            }
+            return 0;
         }
 
 #if NETCOREAPP
@@ -523,7 +537,8 @@ namespace Apache.Arrow
 
 #if NETCOREAPP
             ReadOnlySpan<char> src = value.AsSpan();
-            int bufferLength = ParseBufferLength(value, scale, neededScale);
+            int padding = ParsePadding(value, scale, neededScale, byteWidth);
+            int bufferLength = value.Length + padding;
             Span<char> buffer = bufferLength <= StackAllocThreshold
                 ? stackalloc char[StackAllocThreshold]
                 : new char[bufferLength];
@@ -541,10 +556,9 @@ namespace Apache.Arrow
                 end = src.Length - 1;
             }
 
-            while (neededScale < scale)
+            for (int i = 0; i < padding; i++)
             {
                 buffer[end++] = '0';
-                neededScale++;
             }
 
             if (!BigInteger.TryParse(buffer.Slice(0, end), out BigInteger bigInt))
@@ -557,7 +571,8 @@ namespace Apache.Arrow
                 throw new OverflowException("Could not extract bytes from integer value " + bigInt);
             }
 #else
-            char[] buffer = new char[ParseBufferLength(value, scale, neededScale)];
+            int padding = ParsePadding(value, scale, neededScale, byteWidth);
+            char[] buffer = new char[value.Length + padding];
 
             int end;
             if (pos == -1)
@@ -572,10 +587,9 @@ namespace Apache.Arrow
                 end = value.Length - 1;
             }
 
-            while (neededScale < scale)
+            for (int i = 0; i < padding; i++)
             {
                 buffer[end++] = '0';
-                neededScale++;
             }
 
             if (!BigInteger.TryParse(new string(buffer, 0, end), out BigInteger bigInt))

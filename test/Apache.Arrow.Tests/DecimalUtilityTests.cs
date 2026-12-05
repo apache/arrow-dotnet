@@ -294,11 +294,22 @@ namespace Apache.Arrow.Tests
                 Assert.Throws<OverflowException>(() => DecimalUtility.GetBytes("1", int.MaxValue, 300, byteWidth, bytes));
             }
 
-            [Fact]
-            public void FromStringWithAScaleTooLargeToPad_Throws()
+            // Padding to a huge scale must not allocate for it: zero stays zero, a nonzero value
+            // overflows, and an invalid string is still rejected as one.
+            [Theory]
+            [InlineData(4)]
+            [InlineData(8)]
+            [InlineData(16)]
+            [InlineData(32)]
+            public void FromStringWithAHugeScale(int byteWidth)
             {
-                byte[] bytes = new byte[16];
-                Assert.Throws<OverflowException>(() => DecimalUtility.GetBytes("0", int.MaxValue, int.MaxValue, 16, bytes));
+                byte[] bytes = new byte[byteWidth];
+                bytes.AsSpan().Fill(0xFF);
+                DecimalUtility.GetBytes("-0.0", int.MaxValue, int.MaxValue, byteWidth, bytes);
+                Assert.All(bytes, b => Assert.Equal(0, b));
+
+                Assert.Throws<OverflowException>(() => DecimalUtility.GetBytes("0.01", int.MaxValue, int.MaxValue, byteWidth, bytes));
+                Assert.Throws<ArgumentException>(() => DecimalUtility.GetBytes("0x", int.MaxValue, int.MaxValue, byteWidth, bytes));
             }
 
             [Theory]
