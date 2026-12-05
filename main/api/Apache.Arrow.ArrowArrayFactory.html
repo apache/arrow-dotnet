@@ -199,10 +199,14 @@
 
   <h3 id="Apache_Arrow_ArrowArrayFactory_Slice_Apache_Arrow_IArrowArray_System_Int32_System_Int32_" data-uid="Apache.Arrow.ArrowArrayFactory.Slice(Apache.Arrow.IArrowArray,System.Int32,System.Int32)">
     <span dir="auto">Slice(IArrowArray, int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/ArrowArrayFactory.cs/#L124"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/ArrowArrayFactory.cs/#L135"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Slices <code class="paramref">array</code> without taking ownership of its memory. The result
+shares the original's buffers but does not keep them alive, so it is valid only
+until the original is disposed. Disposing the result can release those shared
+buffers, which also invalidates the original.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -231,6 +235,11 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_ArrowArrayFactory_Slice_Apache_Arrow_IArrowArray_System_Int32_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>To get a slice that remains valid after the original is disposed, use
+<a class="xref" href="Apache.Arrow.ArrowArrayFactory.html#Apache_Arrow_ArrowArrayFactory_SliceShared_Apache_Arrow_IArrowArray_System_Int32_System_Int32_">SliceShared(IArrowArray, int, int)</a> instead and dispose the slice when
+done.</p>
+</div>
 
 
 
@@ -239,10 +248,13 @@
 
   <h3 id="Apache_Arrow_ArrowArrayFactory_SliceShared_Apache_Arrow_IArrowArray_System_Int32_System_Int32_" data-uid="Apache.Arrow.ArrowArrayFactory.SliceShared(Apache.Arrow.IArrowArray,System.Int32,System.Int32)">
     <span dir="auto">SliceShared(IArrowArray, int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/ArrowArrayFactory.cs/#L130"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/ArrowArrayFactory.cs/#L146"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Slices <code class="paramref">array</code> with shared ownership. The result keeps the
+underlying buffers alive via reference counting, so it remains valid after the
+original is disposed. The caller must dispose the returned array when done.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">

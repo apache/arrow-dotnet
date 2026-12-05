@@ -229,7 +229,7 @@
 
   <h3 id="Apache_Arrow_DenseUnionArray__ctor_Apache_Arrow_ArrayData_" data-uid="Apache.Arrow.DenseUnionArray.#ctor(Apache.Arrow.ArrayData)">
     <span dir="auto">DenseUnionArray(ArrayData)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DenseUnionArray.cs/#L44"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DenseUnionArray.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -260,10 +260,11 @@
 
   <h3 id="Apache_Arrow_DenseUnionArray__ctor_Apache_Arrow_Types_IArrowType_System_Int32_System_Collections_Generic_IEnumerable_Apache_Arrow_IArrowArray__Apache_Arrow_ArrowBuffer_Apache_Arrow_ArrowBuffer_System_Int32_System_Int32_" data-uid="Apache.Arrow.DenseUnionArray.#ctor(Apache.Arrow.Types.IArrowType,System.Int32,System.Collections.Generic.IEnumerable{Apache.Arrow.IArrowArray},Apache.Arrow.ArrowBuffer,Apache.Arrow.ArrowBuffer,System.Int32,System.Int32)">
     <span dir="auto">DenseUnionArray(IArrowType, int, IEnumerable&lt;IArrowArray&gt;, ArrowBuffer, ArrowBuffer, int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DenseUnionArray.cs/#L29"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DenseUnionArray.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Creates a dense union array from child arrays, a type IDs buffer and an offsets buffer.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -295,6 +296,14 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_DenseUnionArray__ctor_Apache_Arrow_Types_IArrowType_System_Int32_System_Collections_Generic_IEnumerable_Apache_Arrow_IArrowArray__Apache_Arrow_ArrowBuffer_Apache_Arrow_ArrowBuffer_System_Int32_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The new array takes ownership of <code class="paramref">children</code>, <code class="paramref">typeIds</code>
+and <code class="paramref">valuesOffsetBuffer</code> without adding references to them. Disposing
+the new array releases their memory, and disposing an input releases memory the new
+array still uses. To keep using an input array independently, pass
+<code>ArrowArrayFactory.BuildArray(children.Data.Retain())</code> instead; for a buffer, pass
+<code>buffer.Retain()</code>.</p>
+</div>
 
 
 
@@ -373,7 +382,7 @@
 
   <h3 id="Apache_Arrow_DenseUnionArray_FieldIsValid_Apache_Arrow_IArrowArray_System_Int32_" data-uid="Apache.Arrow.DenseUnionArray.FieldIsValid(Apache.Arrow.IArrowArray,System.Int32)">
     <span dir="auto">FieldIsValid(IArrowArray, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DenseUnionArray.cs/#L51"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DenseUnionArray.cs/#L62"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>

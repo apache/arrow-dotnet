@@ -229,7 +229,7 @@
 
   <h3 id="Apache_Arrow_SparseUnionArray__ctor_Apache_Arrow_ArrayData_" data-uid="Apache.Arrow.SparseUnionArray.#ctor(Apache.Arrow.ArrayData)">
     <span dir="auto">SparseUnionArray(ArrayData)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/SparseUnionArray.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/SparseUnionArray.cs/#L49"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -260,10 +260,11 @@
 
   <h3 id="Apache_Arrow_SparseUnionArray__ctor_Apache_Arrow_Types_IArrowType_System_Int32_System_Collections_Generic_IEnumerable_Apache_Arrow_IArrowArray__Apache_Arrow_ArrowBuffer_System_Int32_System_Int32_" data-uid="Apache.Arrow.SparseUnionArray.#ctor(Apache.Arrow.Types.IArrowType,System.Int32,System.Collections.Generic.IEnumerable{Apache.Arrow.IArrowArray},Apache.Arrow.ArrowBuffer,System.Int32,System.Int32)">
     <span dir="auto">SparseUnionArray(IArrowType, int, IEnumerable&lt;IArrowArray&gt;, ArrowBuffer, int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/SparseUnionArray.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/SparseUnionArray.cs/#L35"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Creates a sparse union array from child arrays and a type IDs buffer.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -293,6 +294,14 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_SparseUnionArray__ctor_Apache_Arrow_Types_IArrowType_System_Int32_System_Collections_Generic_IEnumerable_Apache_Arrow_IArrowArray__Apache_Arrow_ArrowBuffer_System_Int32_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The new array takes ownership of <code class="paramref">children</code> and
+<code class="paramref">typeIds</code> without adding references to them. Disposing the new array
+releases their memory, and disposing an input releases memory the new array still uses.
+To keep using an input array independently, pass
+<code>ArrowArrayFactory.BuildArray(children.Data.Retain())</code> instead; for a buffer, pass
+<code>buffer.Retain()</code>.</p>
+</div>
 
 
 
@@ -305,7 +314,7 @@
 
   <h3 id="Apache_Arrow_SparseUnionArray_FieldIsValid_Apache_Arrow_IArrowArray_System_Int32_" data-uid="Apache.Arrow.SparseUnionArray.FieldIsValid(Apache.Arrow.IArrowArray,System.Int32)">
     <span dir="auto">FieldIsValid(IArrowArray, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/SparseUnionArray.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/SparseUnionArray.cs/#L56"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>

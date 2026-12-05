@@ -208,7 +208,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray__ctor_Apache_Arrow_ArrayData_" data-uid="Apache.Arrow.LargeListViewArray.#ctor(Apache.Arrow.ArrayData)">
     <span dir="auto">LargeListViewArray(ArrayData)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L159"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L181"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -239,10 +239,12 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray__ctor_Apache_Arrow_Types_IArrowType_System_Int32_Apache_Arrow_ArrowBuffer_Apache_Arrow_ArrowBuffer_Apache_Arrow_IArrowArray_Apache_Arrow_ArrowBuffer_System_Int32_System_Int32_" data-uid="Apache.Arrow.LargeListViewArray.#ctor(Apache.Arrow.Types.IArrowType,System.Int32,Apache.Arrow.ArrowBuffer,Apache.Arrow.ArrowBuffer,Apache.Arrow.IArrowArray,Apache.Arrow.ArrowBuffer,System.Int32,System.Int32)">
     <span dir="auto">LargeListViewArray(IArrowType, int, ArrowBuffer, ArrowBuffer, IArrowArray, ArrowBuffer, int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L150"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L172"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Creates a list-view array from offsets and sizes buffers, a values array and a validity
+bitmap.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -276,6 +278,15 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_LargeListViewArray__ctor_Apache_Arrow_Types_IArrowType_System_Int32_Apache_Arrow_ArrowBuffer_Apache_Arrow_ArrowBuffer_Apache_Arrow_IArrowArray_Apache_Arrow_ArrowBuffer_System_Int32_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The new array takes ownership of <code class="paramref">values</code>,
+<code class="paramref">valueOffsetsBuffer</code>, <code class="paramref">sizesBuffer</code> and
+<code class="paramref">nullBitmapBuffer</code> without adding references to them. Disposing the new
+array releases their memory, and disposing an input releases memory the new array still
+uses. To keep using the values array independently, pass
+<code>ArrowArrayFactory.BuildArray(values.Data.Retain())</code> instead; for a buffer, pass
+<code>buffer.Retain()</code>.</p>
+</div>
 
 
 
@@ -288,7 +299,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_Sizes" data-uid="Apache.Arrow.LargeListViewArray.Sizes">
     <span dir="auto">Sizes</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L148"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L157"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -319,7 +330,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_SizesBuffer" data-uid="Apache.Arrow.LargeListViewArray.SizesBuffer">
     <span dir="auto">SizesBuffer</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L146"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L155"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -350,7 +361,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_ValueOffsets" data-uid="Apache.Arrow.LargeListViewArray.ValueOffsets">
     <span dir="auto">ValueOffsets</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L144"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L153"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -381,7 +392,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_ValueOffsetsBuffer" data-uid="Apache.Arrow.LargeListViewArray.ValueOffsetsBuffer">
     <span dir="auto">ValueOffsetsBuffer</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L142"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L151"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -412,10 +423,11 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_Values" data-uid="Apache.Arrow.LargeListViewArray.Values">
     <span dir="auto">Values</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L140"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L149"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the array that holds the values of all the lists.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -435,6 +447,12 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_LargeListViewArray_Values_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this array: don't dispose it, because that releases memory
+this array still uses. It remains valid only until this array is disposed. To keep it
+longer, use <code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the
+result when done.</p>
+</div>
 
 
 
@@ -447,7 +465,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_Accept_Apache_Arrow_IArrowArrayVisitor_" data-uid="Apache.Arrow.LargeListViewArray.Accept(Apache.Arrow.IArrowArrayVisitor)">
     <span dir="auto">Accept(IArrowArrayVisitor)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L171"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L193"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -478,7 +496,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_Dispose_System_Boolean_" data-uid="Apache.Arrow.LargeListViewArray.Dispose(System.Boolean)">
     <span dir="auto">Dispose(bool)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L203"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L225"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -509,7 +527,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_GetSlicedValues_System_Int32_" data-uid="Apache.Arrow.LargeListViewArray.GetSlicedValues(System.Int32)">
     <span dir="auto">GetSlicedValues(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L188"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L210"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -545,7 +563,7 @@
 
   <h3 id="Apache_Arrow_LargeListViewArray_GetValueLength_System_Int32_" data-uid="Apache.Arrow.LargeListViewArray.GetValueLength(System.Int32)">
     <span dir="auto">GetValueLength(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L173"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/LargeListViewArray.cs/#L195"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>

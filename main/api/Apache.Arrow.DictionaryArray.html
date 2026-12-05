@@ -211,7 +211,7 @@
 
   <h3 id="Apache_Arrow_DictionaryArray__ctor_Apache_Arrow_ArrayData_" data-uid="Apache.Arrow.DictionaryArray.#ctor(Apache.Arrow.ArrayData)">
     <span dir="auto">DictionaryArray(ArrayData)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -242,10 +242,11 @@
 
   <h3 id="Apache_Arrow_DictionaryArray__ctor_Apache_Arrow_Types_DictionaryType_Apache_Arrow_IArrowArray_Apache_Arrow_IArrowArray_" data-uid="Apache.Arrow.DictionaryArray.#ctor(Apache.Arrow.Types.DictionaryType,Apache.Arrow.IArrowArray,Apache.Arrow.IArrowArray)">
     <span dir="auto">DictionaryArray(DictionaryType, IArrowArray, IArrowArray)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L47"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Creates a dictionary array from an indices array and a dictionary.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -269,6 +270,13 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_DictionaryArray__ctor_Apache_Arrow_Types_DictionaryType_Apache_Arrow_IArrowArray_Apache_Arrow_IArrowArray__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The new array takes ownership of <code class="paramref">indicesArray</code> and
+<code class="paramref">dictionary</code> without adding references to them. Disposing the new array
+releases their memory, and disposing an input releases memory the new array still uses.
+To keep using an input array independently, pass
+<code>ArrowArrayFactory.BuildArray(input.Data.Retain())</code> instead.</p>
+</div>
 
 
 
@@ -281,10 +289,11 @@
 
   <h3 id="Apache_Arrow_DictionaryArray_Dictionary" data-uid="Apache.Arrow.DictionaryArray.Dictionary">
     <span dir="auto">Dictionary</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L33"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the dictionary of distinct values.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -304,6 +313,12 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_DictionaryArray_Dictionary_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this array: don't dispose it, because that releases memory
+this array still uses. It remains valid only until this array is disposed. To keep it
+longer, use <code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the
+result when done.</p>
+</div>
 
 
 
@@ -312,10 +327,11 @@
 
   <h3 id="Apache_Arrow_DictionaryArray_Indices" data-uid="Apache.Arrow.DictionaryArray.Indices">
     <span dir="auto">Indices</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the indices into the dictionary.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -335,6 +351,12 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_DictionaryArray_Indices_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this array: don't dispose it, because that releases memory
+this array still uses. It remains valid only until this array is disposed. To keep it
+longer, use <code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the
+result when done.</p>
+</div>
 
 
 
@@ -343,7 +365,7 @@
 
   <h3 id="Apache_Arrow_DictionaryArray_IndicesBuffer" data-uid="Apache.Arrow.DictionaryArray.IndicesBuffer">
     <span dir="auto">IndicesBuffer</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L44"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -378,7 +400,7 @@
 
   <h3 id="Apache_Arrow_DictionaryArray_Accept_Apache_Arrow_IArrowArrayVisitor_" data-uid="Apache.Arrow.DictionaryArray.Accept(Apache.Arrow.IArrowArrayVisitor)">
     <span dir="auto">Accept(IArrowArrayVisitor)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L87"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -409,7 +431,7 @@
 
   <h3 id="Apache_Arrow_DictionaryArray_EnumeratePhysicalIndices" data-uid="Apache.Arrow.DictionaryArray.EnumeratePhysicalIndices">
     <span dir="auto">EnumeratePhysicalIndices()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/DictionaryArray.cs/#L89"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>

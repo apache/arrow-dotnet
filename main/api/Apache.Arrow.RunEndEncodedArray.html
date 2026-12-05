@@ -215,7 +215,7 @@ The run_ends array stores the cumulative end positions of each run.</p>
 
   <h3 id="Apache_Arrow_RunEndEncodedArray__ctor_Apache_Arrow_ArrayData_" data-uid="Apache.Arrow.RunEndEncodedArray.#ctor(Apache.Arrow.ArrayData)">
     <span dir="auto">RunEndEncodedArray(ArrayData)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L47"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L59"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a new RunEndEncodedArray from ArrayData.</p>
@@ -248,7 +248,7 @@ The run_ends array stores the cumulative end positions of each run.</p>
 
   <h3 id="Apache_Arrow_RunEndEncodedArray__ctor_Apache_Arrow_IArrowArray_Apache_Arrow_IArrowArray_" data-uid="Apache.Arrow.RunEndEncodedArray.#ctor(Apache.Arrow.IArrowArray,Apache.Arrow.IArrowArray)">
     <span dir="auto">RunEndEncodedArray(IArrowArray, IArrowArray)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a new RunEndEncodedArray with specified run ends and values arrays.</p>
@@ -276,6 +276,12 @@ The run_ends array stores the cumulative end positions of each run.</p>
 
 
 
+  <h4 class="section" id="Apache_Arrow_RunEndEncodedArray__ctor_Apache_Arrow_IArrowArray_Apache_Arrow_IArrowArray__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The new array takes ownership of <code class="paramref">runEnds</code> and <code class="paramref">values</code>
+without adding references to them. Disposing the new array releases their memory, and
+disposing an input releases memory the new array still uses. To keep using an input array
+independently, pass <code>ArrowArrayFactory.BuildArray(input.Data.Retain())</code> instead.</p>
+</div>
 
 
 
@@ -288,7 +294,7 @@ The run_ends array stores the cumulative end positions of each run.</p>
 
   <h3 id="Apache_Arrow_RunEndEncodedArray_RunEnds" data-uid="Apache.Arrow.RunEndEncodedArray.RunEnds">
     <span dir="auto">RunEnds</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the run ends array (Int16Array, Int32Array, or Int64Array).
@@ -313,6 +319,12 @@ This array contains the cumulative end indices for each run.</p>
 
 
 
+  <h4 class="section" id="Apache_Arrow_RunEndEncodedArray_RunEnds_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this array: don't dispose it, because that releases memory
+this array still uses. It remains valid only until this array is disposed. To keep it
+longer, use <code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the result
+when done.</p>
+</div>
 
 
 
@@ -321,7 +333,7 @@ This array contains the cumulative end indices for each run.</p>
 
   <h3 id="Apache_Arrow_RunEndEncodedArray_Values" data-uid="Apache.Arrow.RunEndEncodedArray.Values">
     <span dir="auto">Values</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the values array.
@@ -346,6 +358,12 @@ This array contains the actual values that are run-length encoded.</p>
 
 
 
+  <h4 class="section" id="Apache_Arrow_RunEndEncodedArray_Values_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this array: don't dispose it, because that releases memory
+this array still uses. It remains valid only until this array is disposed. To keep it
+longer, use <code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the result
+when done.</p>
+</div>
 
 
 
@@ -358,7 +376,7 @@ This array contains the actual values that are run-length encoded.</p>
 
   <h3 id="Apache_Arrow_RunEndEncodedArray_Accept_Apache_Arrow_IArrowArrayVisitor_" data-uid="Apache.Arrow.RunEndEncodedArray.Accept(Apache.Arrow.IArrowArrayVisitor)">
     <span dir="auto">Accept(IArrowArrayVisitor)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L466"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L484"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -389,7 +407,7 @@ This array contains the actual values that are run-length encoded.</p>
 
   <h3 id="Apache_Arrow_RunEndEncodedArray_EnumeratePhysicalIndices" data-uid="Apache.Arrow.RunEndEncodedArray.EnumeratePhysicalIndices">
     <span dir="auto">EnumeratePhysicalIndices()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L404"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L422"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enumerates the physical index for every logical position in order.
@@ -423,7 +441,7 @@ run-ends array linearly, yielding O(n + m) total work instead of O(n·log m).</p
 
   <h3 id="Apache_Arrow_RunEndEncodedArray_FindPhysicalIndex_System_Int32_" data-uid="Apache.Arrow.RunEndEncodedArray.FindPhysicalIndex(System.Int32)">
     <span dir="auto">FindPhysicalIndex(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L169"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L187"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Finds the physical index in the run_ends array that contains the specified logical index.</p>
@@ -462,7 +480,7 @@ run-ends array linearly, yielding O(n + m) total work instead of O(n·log m).</p
 
   <h3 id="Apache_Arrow_RunEndEncodedArray_Normalize" data-uid="Apache.Arrow.RunEndEncodedArray.Normalize">
     <span dir="auto">Normalize()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L277"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/RunEndEncodedArray.cs/#L295"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns a logically equivalent <a class="xref" href="Apache.Arrow.RunEndEncodedArray.html">RunEndEncodedArray</a> whose underlying

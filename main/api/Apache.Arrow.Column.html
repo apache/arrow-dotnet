@@ -430,7 +430,7 @@
 
   <h3 id="Apache_Arrow_Column_Dispose" data-uid="Apache.Arrow.Column.Dispose">
     <span dir="auto">Dispose()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L87"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L106"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -456,10 +456,14 @@
 
   <h3 id="Apache_Arrow_Column_Slice_System_Int32_" data-uid="Apache.Arrow.Column.Slice(System.Int32)">
     <span dir="auto">Slice(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L81"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Slices this column from <code class="paramref">offset</code> to the end without taking
+ownership of its memory. The result shares the original's buffers but does not keep
+them alive, so it is valid only until the original is disposed. Disposing the result
+does not release any memory.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -484,6 +488,10 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_Column_Slice_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>To get a slice that remains valid after the original is disposed, use
+<a class="xref" href="Apache.Arrow.Column.html#Apache_Arrow_Column_SliceShared_System_Int32_">SliceShared(int)</a> instead and dispose the slice when done.</p>
+</div>
 
 
 
@@ -492,10 +500,13 @@
 
   <h3 id="Apache_Arrow_Column_Slice_System_Int32_System_Int32_" data-uid="Apache.Arrow.Column.Slice(System.Int32,System.Int32)">
     <span dir="auto">Slice(int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L66"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Slices this column without taking ownership of its memory. The result shares the
+original's buffers but does not keep them alive, so it is valid only until the
+original is disposed. Disposing the result does not release any memory.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -522,6 +533,10 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_Column_Slice_System_Int32_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>To get a slice that remains valid after the original is disposed, use
+<a class="xref" href="Apache.Arrow.Column.html#Apache_Arrow_Column_SliceShared_System_Int32_System_Int32_">SliceShared(int, int)</a> instead and dispose the slice when done.</p>
+</div>
 
 
 
@@ -530,7 +545,7 @@
 
   <h3 id="Apache_Arrow_Column_SliceShared_System_Int32_" data-uid="Apache.Arrow.Column.SliceShared(System.Int32)">
     <span dir="auto">SliceShared(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L82"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L101"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Slice this column with shared ownership. The returned slice keeps the
@@ -569,7 +584,7 @@ dispose the returned column when done.</p>
 
   <h3 id="Apache_Arrow_Column_SliceShared_System_Int32_System_Int32_" data-uid="Apache.Arrow.Column.SliceShared(System.Int32,System.Int32)">
     <span dir="auto">SliceShared(int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L72"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Column.cs/#L91"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Slice this column with shared ownership. The returned slice keeps the

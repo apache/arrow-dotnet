@@ -175,10 +175,11 @@
 
   <h3 id="Apache_Arrow_RecordBatch__ctor_Apache_Arrow_Schema_System_Collections_Generic_IEnumerable_Apache_Arrow_IArrowArray__System_Int32_" data-uid="Apache.Arrow.RecordBatch.#ctor(Apache.Arrow.Schema,System.Collections.Generic.IEnumerable{Apache.Arrow.IArrowArray},System.Int32)">
     <span dir="auto">RecordBatch(Schema, IEnumerable&lt;IArrowArray&gt;, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L72"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L122"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Creates a record batch from column arrays.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -202,6 +203,13 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_RecordBatch__ctor_Apache_Arrow_Schema_System_Collections_Generic_IEnumerable_Apache_Arrow_IArrowArray__System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The new record batch takes ownership of the arrays in <code class="paramref">data</code> without
+adding references to them. Disposing the new record batch releases their memory, and
+disposing an input array releases memory the new record batch still uses. To keep using
+an input array independently, pass
+<code>ArrowArrayFactory.BuildArray(input.Data.Retain())</code> instead.</p>
+</div>
 
 
 
@@ -214,10 +222,11 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Arrays" data-uid="Apache.Arrow.RecordBatch.Arrays">
     <span dir="auto">Arrays</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the batch's columns.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -237,6 +246,13 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_RecordBatch_Arrays_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned arrays belong to this record batch: don't dispose them, because that
+releases memory this record batch still uses. They remain valid only until this record
+batch is disposed. To keep an array longer, use
+<code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the result when
+done.</p>
+</div>
 
 
 
@@ -276,7 +292,7 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Length" data-uid="Apache.Arrow.RecordBatch.Length">
     <span dir="auto">Length</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -342,7 +358,7 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Accept_Apache_Arrow_IArrowArrayVisitor_" data-uid="Apache.Arrow.RecordBatch.Accept(Apache.Arrow.IArrowArrayVisitor)">
     <span dir="auto">Accept(IArrowArrayVisitor)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L125"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L190"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -373,7 +389,7 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Clone_Apache_Arrow_Memory_MemoryAllocator_" data-uid="Apache.Arrow.RecordBatch.Clone(Apache.Arrow.Memory.MemoryAllocator)">
     <span dir="auto">Clone(MemoryAllocator)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L147"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -409,10 +425,11 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Column_System_Int32_" data-uid="Apache.Arrow.RecordBatch.Column(System.Int32)">
     <span dir="auto">Column(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L58"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the column at index <code class="paramref">i</code>.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -437,6 +454,13 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_RecordBatch_Column_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this record batch: don't dispose it, because that releases
+memory this record batch still uses. It remains valid only until this record batch is
+disposed. To keep it longer, use
+<code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the result when
+done.</p>
+</div>
 
 
 
@@ -445,10 +469,11 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Column_System_String_" data-uid="Apache.Arrow.RecordBatch.Column(System.String)">
     <span dir="auto">Column(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L43"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L73"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the column with the given name.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -473,6 +498,13 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_RecordBatch_Column_System_String__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this record batch: don't dispose it, because that releases
+memory this record batch still uses. It remains valid only until this record batch is
+disposed. To keep it longer, use
+<code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the result when
+done.</p>
+</div>
 
 
 
@@ -481,10 +513,11 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Column_System_String_System_Collections_Generic_IEqualityComparer_System_String__" data-uid="Apache.Arrow.RecordBatch.Column(System.String,System.Collections.Generic.IEqualityComparer{System.String})">
     <span dir="auto">Column(string, IEqualityComparer&lt;string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L48"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L88"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the column with the given name, compared using <code class="paramref">comparer</code>.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -511,6 +544,13 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_RecordBatch_Column_System_String_System_Collections_Generic_IEqualityComparer_System_String___remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this record batch: don't dispose it, because that releases
+memory this record batch still uses. It remains valid only until this record batch is
+disposed. To keep it longer, use
+<code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the result when
+done.</p>
+</div>
 
 
 
@@ -519,7 +559,7 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Dispose" data-uid="Apache.Arrow.RecordBatch.Dispose">
     <span dir="auto">Dispose()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L94"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -545,7 +585,7 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Dispose_System_Boolean_" data-uid="Apache.Arrow.RecordBatch.Dispose(System.Boolean)">
     <span dir="auto">Dispose(bool)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L99"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -576,10 +616,14 @@
 
   <h3 id="Apache_Arrow_RecordBatch_Slice_System_Int32_System_Int32_" data-uid="Apache.Arrow.RecordBatch.Slice(System.Int32,System.Int32)">
     <span dir="auto">Slice(int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L103"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L163"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Slices this record batch without taking ownership of its memory. The result shares
+the original's buffers but does not keep them alive, so it is valid only until the
+original is disposed. Disposing the result can release those shared buffers, which
+also invalidates the original.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -606,6 +650,10 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_RecordBatch_Slice_System_Int32_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>To get a slice that remains valid after the original is disposed, use
+<a class="xref" href="Apache.Arrow.RecordBatch.html#Apache_Arrow_RecordBatch_SliceShared_System_Int32_System_Int32_">SliceShared(int, int)</a> instead and dispose the slice when done.</p>
+</div>
 
 
 
@@ -614,10 +662,13 @@
 
   <h3 id="Apache_Arrow_RecordBatch_SliceShared_System_Int32_System_Int32_" data-uid="Apache.Arrow.RecordBatch.SliceShared(System.Int32,System.Int32)">
     <span dir="auto">SliceShared(int, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L114"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L179"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Slices this record batch with shared ownership. The result keeps the underlying
+buffers alive via reference counting, so it remains valid after the original is
+disposed. The caller must dispose the returned record batch when done.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -652,7 +703,7 @@
 
   <h3 id="Apache_Arrow_RecordBatch_ToString" data-uid="Apache.Arrow.RecordBatch.ToString">
     <span dir="auto">ToString()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L141"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/RecordBatch.cs/#L206"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>

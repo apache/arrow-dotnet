@@ -188,10 +188,11 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray__ctor_Apache_Arrow_ExtensionType_Apache_Arrow_IArrowArray_" data-uid="Apache.Arrow.ExtensionArray.#ctor(Apache.Arrow.ExtensionType,Apache.Arrow.IArrowArray)">
     <span dir="auto">ExtensionArray(ExtensionType, IArrowArray)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L102"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L120"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Creates an extension array that wraps a storage array.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -213,6 +214,12 @@ to the underlying storage array.</p>
 
 
 
+  <h4 class="section" id="Apache_Arrow_ExtensionArray__ctor_Apache_Arrow_ExtensionType_Apache_Arrow_IArrowArray__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The new array takes ownership of <code class="paramref">storage</code> without adding a reference
+to it. Disposing the new array releases that memory, and disposing
+<code class="paramref">storage</code> releases memory the new array still uses. To keep using it
+independently, pass <code>ArrowArrayFactory.BuildArray(storage.Data.Retain())</code> instead.</p>
+</div>
 
 
 
@@ -221,10 +228,11 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray__ctor_Apache_Arrow_IArrowArray_" data-uid="Apache.Arrow.ExtensionArray.#ctor(Apache.Arrow.IArrowArray)">
     <span dir="auto">ExtensionArray(IArrowArray)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L108"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L135"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Creates an extension array that wraps a storage array.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -244,6 +252,12 @@ to the underlying storage array.</p>
 
 
 
+  <h4 class="section" id="Apache_Arrow_ExtensionArray__ctor_Apache_Arrow_IArrowArray__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The new array takes ownership of <code class="paramref">storage</code> without adding a reference
+to it. Disposing the new array releases that memory, and disposing
+<code class="paramref">storage</code> releases memory the new array still uses. To keep using it
+independently, pass <code>ArrowArrayFactory.BuildArray(storage.Data.Retain())</code> instead.</p>
+</div>
 
 
 
@@ -256,10 +270,11 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_Data" data-uid="Apache.Arrow.ExtensionArray.Data">
     <span dir="auto">Data</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L117"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L144"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the array's data: its type, length, buffers and children.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -279,6 +294,11 @@ to the underlying storage array.</p>
 
 
 
+  <h4 class="section" id="Apache_Arrow_ExtensionArray_Data_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The data belongs to the array: don't dispose it, because that releases memory the array
+still uses. To keep the data after the array is disposed, use
+<a class="xref" href="Apache.Arrow.ArrayData.html#Apache_Arrow_ArrayData_Retain">Retain()</a> and dispose the result when done.</p>
+</div>
 
 
 
@@ -287,7 +307,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_ExtensionType" data-uid="Apache.Arrow.ExtensionArray.ExtensionType">
     <span dir="auto">ExtensionType</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L98"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L107"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -318,7 +338,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_Length" data-uid="Apache.Arrow.ExtensionArray.Length">
     <span dir="auto">Length</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L113"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L140"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -349,7 +369,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_NullCount" data-uid="Apache.Arrow.ExtensionArray.NullCount">
     <span dir="auto">NullCount</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L115"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L142"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -380,7 +400,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_Offset" data-uid="Apache.Arrow.ExtensionArray.Offset">
     <span dir="auto">Offset</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L114"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L141"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -411,10 +431,11 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_Storage" data-uid="Apache.Arrow.ExtensionArray.Storage">
     <span dir="auto">Storage</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L106"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the storage array that holds this array's values.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -434,6 +455,12 @@ to the underlying storage array.</p>
 
 
 
+  <h4 class="section" id="Apache_Arrow_ExtensionArray_Storage_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned array belongs to this array: don't dispose it, because that releases memory
+this array still uses. It remains valid only until this array is disposed. To keep it
+longer, use <code>ArrowArrayFactory.BuildArray(array.Data.Retain())</code> and dispose the
+result when done.</p>
+</div>
 
 
 
@@ -446,7 +473,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_Accept_Apache_Arrow_IArrowArrayVisitor_" data-uid="Apache.Arrow.ExtensionArray.Accept(Apache.Arrow.IArrowArrayVisitor)">
     <span dir="auto">Accept(IArrowArrayVisitor)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L134"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L161"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -477,7 +504,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_Dispose" data-uid="Apache.Arrow.ExtensionArray.Dispose">
     <span dir="auto">Dispose()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L139"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L166"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -503,7 +530,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_Dispose_System_Boolean_" data-uid="Apache.Arrow.ExtensionArray.Dispose(System.Boolean)">
     <span dir="auto">Dispose(bool)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L145"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L172"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -534,7 +561,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_IsNull_System_Int32_" data-uid="Apache.Arrow.ExtensionArray.IsNull(System.Int32)">
     <span dir="auto">IsNull(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L131"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L158"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -570,7 +597,7 @@ to the underlying storage array.</p>
 
   <h3 id="Apache_Arrow_ExtensionArray_IsValid_System_Int32_" data-uid="Apache.Arrow.ExtensionArray.IsValid(System.Int32)">
     <span dir="auto">IsValid(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L132"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/ExtensionType.cs/#L159"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>

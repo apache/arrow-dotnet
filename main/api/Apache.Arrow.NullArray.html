@@ -246,7 +246,8 @@
   <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Arrays/NullArray.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Gets the array's data: its type, length, buffers and children.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -266,6 +267,11 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_NullArray_Data_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The data belongs to the array: don't dispose it, because that releases memory the array
+still uses. To keep the data after the array is disposed, use
+<a class="xref" href="Apache.Arrow.ArrayData.html#Apache_Arrow_ArrayData_Retain">Retain()</a> and dispose the result when done.</p>
+</div>
 
 
 
