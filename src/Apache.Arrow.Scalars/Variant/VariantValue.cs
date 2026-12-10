@@ -105,12 +105,24 @@ namespace Apache.Arrow.Scalars.Variant
             new VariantValue(VariantPrimitiveType.Double, BitConverter.DoubleToInt64Bits(value));
 
         /// <summary>Creates a Decimal4 variant value.</summary>
-        public static VariantValue FromDecimal4(decimal value) =>
-            new VariantValue(VariantPrimitiveType.Decimal4, (object)value);
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="value"/> has more than 9 digits or a scale above 9.
+        /// </exception>
+        public static VariantValue FromDecimal4(decimal value)
+        {
+            VariantEncodingHelper.CheckDecimalFits(value, VariantEncodingHelper.Decimal4MaxPrecision, "Decimal4", nameof(value));
+            return new VariantValue(VariantPrimitiveType.Decimal4, (object)value);
+        }
 
         /// <summary>Creates a Decimal8 variant value.</summary>
-        public static VariantValue FromDecimal8(decimal value) =>
-            new VariantValue(VariantPrimitiveType.Decimal8, (object)value);
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// <paramref name="value"/> has more than 18 digits or a scale above 18.
+        /// </exception>
+        public static VariantValue FromDecimal8(decimal value)
+        {
+            VariantEncodingHelper.CheckDecimalFits(value, VariantEncodingHelper.Decimal8MaxPrecision, "Decimal8", nameof(value));
+            return new VariantValue(VariantPrimitiveType.Decimal8, (object)value);
+        }
 
         /// <summary>
         /// Creates a Decimal16 variant value. Decimal16 covers the full Parquet
@@ -125,31 +137,26 @@ namespace Apache.Arrow.Scalars.Variant
         /// <summary>
         /// Creates a decimal variant value, choosing the smallest decimal type
         /// that can represent the value (Decimal4, Decimal8, or Decimal16).
+        /// The choice depends on both the number of digits and the scale, which is
+        /// kept as it is: <c>0.0000000001m</c> has a scale of 10, so it is a Decimal8.
         /// </summary>
         public static VariantValue FromDecimal(decimal value)
         {
-#if NET8_0_OR_GREATER
-            Span<int> bits = stackalloc int[4];
-            decimal.GetBits(value, bits);
-#else
-            int[] bits = decimal.GetBits(value);
-#endif
-            // bits[2] = high 32 bits, bits[1] = mid 32 bits, bits[0] = lo 32 bits
-            if (bits[2] == 0 && bits[1] == 0)
+            if (VariantEncodingHelper.DecimalFits(value, VariantEncodingHelper.Decimal4MaxPrecision))
             {
-                return FromDecimal4(value);
+                return new VariantValue(VariantPrimitiveType.Decimal4, (object)value);
             }
-            if (bits[2] == 0)
+            if (VariantEncodingHelper.DecimalFits(value, VariantEncodingHelper.Decimal8MaxPrecision))
             {
-                return FromDecimal8(value);
+                return new VariantValue(VariantPrimitiveType.Decimal8, (object)value);
             }
             return new VariantValue(VariantPrimitiveType.Decimal16, (object)new SqlDecimal(value));
         }
 
         /// <summary>
         /// Creates a decimal variant value from a <see cref="SqlDecimal"/>, choosing
-        /// the smallest decimal type that fits. Values exceeding <see cref="decimal"/>
-        /// range produce a Decimal16.
+        /// the smallest decimal type that fits its digits and scale. Values that fit
+        /// neither a Decimal4 nor a Decimal8 produce a Decimal16.
         /// </summary>
         public static VariantValue FromSqlDecimal(SqlDecimal value)
         {
@@ -161,28 +168,19 @@ namespace Apache.Arrow.Scalars.Variant
 #endif
 
             // SqlDecimal.Data: [0]=least-significant, [3]=most-significant
-            if (data[3] == 0 && value.Precision - value.Scale <= 28)
+            if (data[3] == 0 && data[2] == 0)
             {
-                try
+                ulong magnitude = ((ulong)data[1] << 32) | data[0];
+                if (VariantEncodingHelper.DecimalFits(magnitude, value.Scale, VariantEncodingHelper.Decimal4MaxPrecision))
                 {
-                    // Fits in decimal — convert and dispatch
-                    decimal d = value.Value;
-                    if (data[2] == 0 && data[1] == 0)
-                    {
-                        return FromDecimal4(d);
-                    }
-                    if (data[2] == 0)
-                    {
-                        return FromDecimal8(d);
-                    }
+                    return new VariantValue(VariantPrimitiveType.Decimal4, (object)value.Value);
                 }
-                catch (OverflowException)
+                if (VariantEncodingHelper.DecimalFits(magnitude, value.Scale, VariantEncodingHelper.Decimal8MaxPrecision))
                 {
-                    // Value exceeds decimal range — fall back to Decimal16
+                    return new VariantValue(VariantPrimitiveType.Decimal8, (object)value.Value);
                 }
             }
 
-            // Exceeds 96 bits — must store as SqlDecimal
             return new VariantValue(VariantPrimitiveType.Decimal16, (object)value);
         }
 
