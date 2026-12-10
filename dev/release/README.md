@@ -149,6 +149,11 @@ from your Apache email, Cc'ing `dev@arrow.apache.org` and
 Add the release to ASF's report database via [Apache Committee Report
 Helper](https://reporter.apache.org/addrelease.html?arrow).
 
+Once the new packages are available on NuGet, open a PR to update
+`PackageValidationBaselineVersion` in `src/Directory.Build.props` to
+the released version and remove any baseline entries from
+`CompatibilitySuppressions.xml` files that no longer apply.
+
 ## Announce the new release on social media
 
 Make a post on our [BlueSky](https://bsky.app/profile/arrow.apache.org) and

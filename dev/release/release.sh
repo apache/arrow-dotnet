@@ -112,8 +112,8 @@ if [ "${RELEASE_CLEAN}" -gt 0 ]; then
 fi
 
 nuget_packages=()
-for nuget_package in $(cd src && echo *); do
-  nuget_packages+=("${nuget_package}")
+for project in src/*/*.csproj; do
+  nuget_packages+=("$(basename "${project}" .csproj)")
 done
 if [ "${RELEASE_NUGET}" -gt 0 ]; then
   packages_dir=dev/release/packages
