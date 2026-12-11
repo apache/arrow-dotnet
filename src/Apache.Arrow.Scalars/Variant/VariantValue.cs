@@ -110,7 +110,13 @@ namespace Apache.Arrow.Scalars.Variant
         /// </exception>
         public static VariantValue FromDecimal4(decimal value)
         {
-            VariantEncodingHelper.CheckDecimalFits(value, VariantEncodingHelper.Decimal4MaxPrecision, "Decimal4", nameof(value));
+#if NET8_0_OR_GREATER
+            Span<int> bits = stackalloc int[4];
+            decimal.GetBits(value, bits);
+#else
+            int[] bits = decimal.GetBits(value);
+#endif
+            VariantEncodingHelper.CheckDecimalFits(value, bits, VariantEncodingHelper.Decimal4MaxPrecision, "Decimal4", nameof(value));
             return new VariantValue(VariantPrimitiveType.Decimal4, (object)value);
         }
 
@@ -120,7 +126,13 @@ namespace Apache.Arrow.Scalars.Variant
         /// </exception>
         public static VariantValue FromDecimal8(decimal value)
         {
-            VariantEncodingHelper.CheckDecimalFits(value, VariantEncodingHelper.Decimal8MaxPrecision, "Decimal8", nameof(value));
+#if NET8_0_OR_GREATER
+            Span<int> bits = stackalloc int[4];
+            decimal.GetBits(value, bits);
+#else
+            int[] bits = decimal.GetBits(value);
+#endif
+            VariantEncodingHelper.CheckDecimalFits(value, bits, VariantEncodingHelper.Decimal8MaxPrecision, "Decimal8", nameof(value));
             return new VariantValue(VariantPrimitiveType.Decimal8, (object)value);
         }
 
@@ -142,11 +154,17 @@ namespace Apache.Arrow.Scalars.Variant
         /// </summary>
         public static VariantValue FromDecimal(decimal value)
         {
-            if (VariantEncodingHelper.DecimalFits(value, VariantEncodingHelper.Decimal4MaxPrecision))
+#if NET8_0_OR_GREATER
+            Span<int> bits = stackalloc int[4];
+            decimal.GetBits(value, bits);
+#else
+            int[] bits = decimal.GetBits(value);
+#endif
+            if (VariantEncodingHelper.DecimalFits(bits, VariantEncodingHelper.Decimal4MaxPrecision))
             {
                 return new VariantValue(VariantPrimitiveType.Decimal4, (object)value);
             }
-            if (VariantEncodingHelper.DecimalFits(value, VariantEncodingHelper.Decimal8MaxPrecision))
+            if (VariantEncodingHelper.DecimalFits(bits, VariantEncodingHelper.Decimal8MaxPrecision))
             {
                 return new VariantValue(VariantPrimitiveType.Decimal8, (object)value);
             }

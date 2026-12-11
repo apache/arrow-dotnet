@@ -361,15 +361,15 @@ namespace Apache.Arrow.Scalars.Variant
         /// </exception>
         public void WriteDecimal4(decimal value)
         {
-            VariantEncodingHelper.CheckDecimalFits(value, VariantEncodingHelper.Decimal4MaxPrecision, "Decimal4", nameof(value));
-            ref Buffer<byte> buf = ref BeforeWriteValue();
-            buf.Append(VariantEncodingHelper.MakePrimitiveHeader(VariantPrimitiveType.Decimal4));
 #if NET8_0_OR_GREATER
             Span<int> bits = stackalloc int[4];
             decimal.GetBits(value, bits);
 #else
             int[] bits = decimal.GetBits(value);
 #endif
+            VariantEncodingHelper.CheckDecimalFits(value, bits, VariantEncodingHelper.Decimal4MaxPrecision, "Decimal4", nameof(value));
+            ref Buffer<byte> buf = ref BeforeWriteValue();
+            buf.Append(VariantEncodingHelper.MakePrimitiveHeader(VariantPrimitiveType.Decimal4));
             byte scale = (byte)((bits[3] >> 16) & 0x7F);
             bool negative = (bits[3] & unchecked((int)0x80000000)) != 0;
             int unscaled = bits[0];
@@ -384,15 +384,15 @@ namespace Apache.Arrow.Scalars.Variant
         /// </exception>
         public void WriteDecimal8(decimal value)
         {
-            VariantEncodingHelper.CheckDecimalFits(value, VariantEncodingHelper.Decimal8MaxPrecision, "Decimal8", nameof(value));
-            ref Buffer<byte> buf = ref BeforeWriteValue();
-            buf.Append(VariantEncodingHelper.MakePrimitiveHeader(VariantPrimitiveType.Decimal8));
 #if NET8_0_OR_GREATER
             Span<int> bits = stackalloc int[4];
             decimal.GetBits(value, bits);
 #else
             int[] bits = decimal.GetBits(value);
 #endif
+            VariantEncodingHelper.CheckDecimalFits(value, bits, VariantEncodingHelper.Decimal8MaxPrecision, "Decimal8", nameof(value));
+            ref Buffer<byte> buf = ref BeforeWriteValue();
+            buf.Append(VariantEncodingHelper.MakePrimitiveHeader(VariantPrimitiveType.Decimal8));
             byte scale = (byte)((bits[3] >> 16) & 0x7F);
             bool negative = (bits[3] & unchecked((int)0x80000000)) != 0;
             long unscaled = ((long)bits[1] << 32) | (uint)bits[0];

@@ -286,18 +286,14 @@ namespace Apache.Arrow.Scalars.Variant
         }
 
         /// <summary>
-        /// Returns true if <paramref name="value"/> fits a decimal type whose maximum precision is
+        /// Returns true if the decimal whose <see cref="decimal.GetBits(decimal)"/> are
+        /// <paramref name="bits"/> fits a decimal type whose maximum precision is
         /// <paramref name="maxPrecision"/> (9 or 18). The value's scale is kept as it is, so
-        /// trailing zeros count as digits.
+        /// trailing zeros count as digits. Callers pass the bits rather than the value because
+        /// reading them allocates before .NET Core 3.0.
         /// </summary>
-        internal static bool DecimalFits(decimal value, int maxPrecision)
+        internal static bool DecimalFits(ReadOnlySpan<int> bits, int maxPrecision)
         {
-#if NET8_0_OR_GREATER
-            Span<int> bits = stackalloc int[4];
-            decimal.GetBits(value, bits);
-#else
-            int[] bits = decimal.GetBits(value);
-#endif
             if (bits[2] != 0)
             {
                 return false;
@@ -309,12 +305,13 @@ namespace Apache.Arrow.Scalars.Variant
         }
 
         /// <summary>
-        /// Throws <see cref="ArgumentOutOfRangeException"/> unless <paramref name="value"/> fits
-        /// a decimal type whose maximum precision is <paramref name="maxPrecision"/> (9 or 18).
+        /// Throws <see cref="ArgumentOutOfRangeException"/> unless <paramref name="value"/>, whose
+        /// <see cref="decimal.GetBits(decimal)"/> are <paramref name="bits"/>, fits a decimal type
+        /// whose maximum precision is <paramref name="maxPrecision"/> (9 or 18).
         /// </summary>
-        internal static void CheckDecimalFits(decimal value, int maxPrecision, string typeName, string paramName)
+        internal static void CheckDecimalFits(decimal value, ReadOnlySpan<int> bits, int maxPrecision, string typeName, string paramName)
         {
-            if (!DecimalFits(value, maxPrecision))
+            if (!DecimalFits(bits, maxPrecision))
             {
                 throw new ArgumentOutOfRangeException(
                     paramName,
