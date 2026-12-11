@@ -126,14 +126,26 @@ namespace Apache.Arrow
 
         public ArrowBuffer Clone(MemoryAllocator allocator = default)
         {
-            return Span.Length == 0 ? Empty : new Builder<byte>(Span.Length)
-                .Append(Span)
-                .Build(allocator);
+            if (Span.Length == 0)
+            {
+                return Empty;
+            }
+
+            using Builder<byte> builder = new Builder<byte>(Span.Length, allocator);
+            ArrowBuffer clone = builder.Append(Span).Build(allocator);
+
+            // Nothing else roots the handle while its memory is read through a span, so without
+            // this a buffer that is otherwise unreachable could be finalized mid-copy.
+            GC.KeepAlive(_handle);
+            return clone;
         }
 
         public bool Equals(ArrowBuffer other)
         {
-            return Span.SequenceEqual(other.Span);
+            bool equal = Span.SequenceEqual(other.Span);
+            GC.KeepAlive(_handle);
+            GC.KeepAlive(other._handle);
+            return equal;
         }
 
         public void Dispose()
