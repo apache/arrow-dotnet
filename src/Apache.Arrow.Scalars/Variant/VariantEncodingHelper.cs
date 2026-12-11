@@ -259,5 +259,65 @@ namespace Apache.Arrow.Scalars.Variant
             if (value <= 0xFFFFFF) return 3;
             return 4;
         }
+
+        // ---------------------------------------------------------------
+        // Decimal limits
+        // ---------------------------------------------------------------
+
+        /// <summary>The largest precision, and so the largest scale, of a Decimal4.</summary>
+        internal const int Decimal4MaxPrecision = 9;
+
+        /// <summary>The largest precision, and so the largest scale, of a Decimal8.</summary>
+        internal const int Decimal8MaxPrecision = 18;
+
+        /// <summary>The largest precision, and so the largest scale, of a Decimal16.</summary>
+        internal const int Decimal16MaxPrecision = 38;
+
+        /// <summary>
+        /// Returns true if an unscaled magnitude and a scale fit a decimal type whose maximum
+        /// precision is <paramref name="maxPrecision"/> (9 or 18): the unscaled value has at most
+        /// that many digits and the scale is no larger than it. Spark's
+        /// <c>VariantUtil.checkDecimal</c> makes the same check.
+        /// </summary>
+        internal static bool DecimalFits(ulong unscaledMagnitude, int scale, int maxPrecision)
+        {
+            ulong maxUnscaled = maxPrecision == Decimal4MaxPrecision ? 999_999_999UL : 999_999_999_999_999_999UL;
+            return scale <= maxPrecision && unscaledMagnitude <= maxUnscaled;
+        }
+
+        /// <summary>
+        /// Returns true if the decimal whose <see cref="decimal.GetBits(decimal)"/> are
+        /// <paramref name="bits"/> fits a decimal type whose maximum precision is
+        /// <paramref name="maxPrecision"/> (9 or 18). The value's scale is kept as it is, so
+        /// trailing zeros count as digits. Callers pass the bits rather than the value because
+        /// reading them allocates before .NET Core 3.0.
+        /// </summary>
+        internal static bool DecimalFits(ReadOnlySpan<int> bits, int maxPrecision)
+        {
+            if (bits[2] != 0)
+            {
+                return false;
+            }
+
+            int scale = (bits[3] >> 16) & 0xFF;
+            ulong magnitude = ((ulong)(uint)bits[1] << 32) | (uint)bits[0];
+            return DecimalFits(magnitude, scale, maxPrecision);
+        }
+
+        /// <summary>
+        /// Throws <see cref="ArgumentOutOfRangeException"/> unless <paramref name="value"/>, whose
+        /// <see cref="decimal.GetBits(decimal)"/> are <paramref name="bits"/>, fits a decimal type
+        /// whose maximum precision is <paramref name="maxPrecision"/> (9 or 18).
+        /// </summary>
+        internal static void CheckDecimalFits(decimal value, ReadOnlySpan<int> bits, int maxPrecision, string typeName, string paramName)
+        {
+            if (!DecimalFits(bits, maxPrecision))
+            {
+                throw new ArgumentOutOfRangeException(
+                    paramName,
+                    value,
+                    $"A {typeName} holds at most {maxPrecision} digits, with a scale of at most {maxPrecision}.");
+            }
+        }
     }
 }

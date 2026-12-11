@@ -209,23 +209,25 @@ namespace Apache.Arrow.Scalars.Variant
         /// <summary>
         /// Gets a Decimal4 value (1-byte scale + 4-byte unscaled integer).
         /// </summary>
+        /// <exception cref="System.IO.InvalidDataException">
+        /// The value has more than 9 digits or a scale above 9.
+        /// </exception>
         public decimal GetDecimal4()
         {
             EnsurePrimitiveType(VariantPrimitiveType.Decimal4);
-            byte scale = Data[0];
-            int unscaled = BinaryPrimitives.ReadInt32LittleEndian(Data.Slice(1));
-            return MakeDecimal(unscaled, scale);
+            return ReadDecimal4(Data);
         }
 
         /// <summary>
         /// Gets a Decimal8 value (1-byte scale + 8-byte unscaled integer).
         /// </summary>
+        /// <exception cref="System.IO.InvalidDataException">
+        /// The value has more than 18 digits or a scale above 18.
+        /// </exception>
         public decimal GetDecimal8()
         {
             EnsurePrimitiveType(VariantPrimitiveType.Decimal8);
-            byte scale = Data[0];
-            long unscaled = BinaryPrimitives.ReadInt64LittleEndian(Data.Slice(1));
-            return MakeDecimal(unscaled, scale);
+            return ReadDecimal8(Data);
         }
 
         /// <summary>
@@ -234,10 +236,16 @@ namespace Apache.Arrow.Scalars.Variant
         /// </summary>
         /// <param name="scale">The scale (number of decimal digits after the point).</param>
         /// <returns>The 16-byte unscaled value in little-endian byte order.</returns>
+        /// <exception cref="System.IO.InvalidDataException">The scale is above 38.</exception>
         public ReadOnlySpan<byte> GetDecimal16Raw(out byte scale)
         {
             EnsurePrimitiveType(VariantPrimitiveType.Decimal16);
             scale = Data[0];
+            if (scale > VariantEncodingHelper.Decimal16MaxPrecision)
+            {
+                throw new System.IO.InvalidDataException(
+                    $"Invalid variant value: a Decimal16 has a scale of {scale}, above the limit of {VariantEncodingHelper.Decimal16MaxPrecision}.");
+            }
             return Data.Slice(1, 16);
         }
 
@@ -540,10 +548,21 @@ namespace Apache.Arrow.Scalars.Variant
         // Helpers
         // ---------------------------------------------------------------
 
-        private static decimal MakeDecimal(long unscaled, byte scale)
+        private static decimal ReadDecimal4(ReadOnlySpan<byte> data) =>
+            MakeDecimal(BinaryPrimitives.ReadInt32LittleEndian(data.Slice(1)), data[0], VariantEncodingHelper.Decimal4MaxPrecision, "Decimal4");
+
+        private static decimal ReadDecimal8(ReadOnlySpan<byte> data) =>
+            MakeDecimal(BinaryPrimitives.ReadInt64LittleEndian(data.Slice(1)), data[0], VariantEncodingHelper.Decimal8MaxPrecision, "Decimal8");
+
+        private static decimal MakeDecimal(long unscaled, byte scale, int maxPrecision, string typeName)
         {
             bool negative = unscaled < 0;
-            ulong abs = negative ? (ulong)(-unscaled) : (ulong)unscaled;
+            ulong abs = negative ? unchecked(0UL - (ulong)unscaled) : (ulong)unscaled;
+            if (!VariantEncodingHelper.DecimalFits(abs, scale, maxPrecision))
+            {
+                throw new System.IO.InvalidDataException(
+                    $"Invalid variant value: a {typeName} holds at most {maxPrecision} digits, with a scale of at most {maxPrecision}.");
+            }
             int lo = (int)(abs & 0xFFFFFFFF);
             int mid = (int)(abs >> 32);
             return new decimal(lo, mid, 0, negative, scale);
@@ -667,9 +686,9 @@ namespace Apache.Arrow.Scalars.Variant
                     return VariantValue.FromDouble(BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(data)));
 #endif
                 case VariantPrimitiveType.Decimal4:
-                    return VariantValue.FromDecimal4(MakeDecimal(BinaryPrimitives.ReadInt32LittleEndian(data.Slice(1)), data[0]));
+                    return VariantValue.FromDecimal4(ReadDecimal4(data));
                 case VariantPrimitiveType.Decimal8:
-                    return VariantValue.FromDecimal8(MakeDecimal(BinaryPrimitives.ReadInt64LittleEndian(data.Slice(1)), data[0]));
+                    return VariantValue.FromDecimal8(ReadDecimal8(data));
                 case VariantPrimitiveType.Decimal16:
                     if (TryGetDecimal16(out decimal d16))
                         return VariantValue.FromDecimal16(d16);
