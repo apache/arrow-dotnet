@@ -406,8 +406,127 @@ namespace Apache.Arrow
             return result;
         }
 
+        private static class EncodingPowersOfTen
+        {
+            internal static readonly BigInteger[] Values =
+                ComputeEncodingPowersOfTen();
+        }
+
+        private static BigInteger[] ComputeEncodingPowersOfTen()
+        {
+            var powers = new BigInteger[77];
+            powers[0] = BigInteger.One;
+
+            for (int i = 1; i < powers.Length; i++)
+            {
+                powers[i] = powers[i - 1] * 10;
+            }
+
+            return powers;
+        }
+
+        private static BigInteger GetEncodingPowerOfTen(int exponent)
+        {
+            BigInteger[] powers = EncodingPowersOfTen.Values;
+            return (uint)exponent < (uint)powers.Length
+                ? powers[exponent]
+                : BigInteger.Pow(10, exponent);
+        }
+
+#if NET7_0_OR_GREATER
+        private static class Decimal128EncodingLimits
+        {
+            internal static readonly UInt128[] MaxMantissas =
+                ComputeMaxMantissas();
+
+            private static UInt128[] ComputeMaxMantissas()
+            {
+                var limits = new UInt128[39];
+
+                for (int i = 0; i < limits.Length; i++)
+                {
+                    limits[i] =
+                        (UInt128)Int128.MaxValue /
+                        s_uint128PowersOfTen[i];
+                }
+
+                return limits;
+            }
+        }
+
+        private static bool TryEncodeDecimal128(
+            decimal value,
+            int precision,
+            int scale,
+            Span<byte> bytes)
+        {
+            if (!BitConverter.IsLittleEndian ||
+                bytes.Length != 16 ||
+                precision < 1 ||
+                precision > 38 ||
+                scale < 0 ||
+                scale > 38)
+            {
+                return false;
+            }
+
+            Span<int> bits = stackalloc int[4];
+            decimal.GetBits(value, bits);
+
+            int sourceScale = (bits[3] >> 16) & 0xFF;
+
+            if (sourceScale > scale)
+            {
+                return false;
+            }
+
+            UInt128 mantissa =
+                ((UInt128)unchecked((uint)bits[2]) << 64) |
+                ((UInt128)unchecked((uint)bits[1]) << 32) |
+                unchecked((uint)bits[0]);
+
+            if (mantissa >= s_uint128PowersOfTen[precision])
+            {
+                return false;
+            }
+
+            int delta = scale - sourceScale;
+
+            if (delta != 0)
+            {
+                if (mantissa >
+                    Decimal128EncodingLimits.MaxMantissas[delta])
+                {
+                    return false;
+                }
+
+                mantissa *= s_uint128PowersOfTen[delta];
+            }
+
+            Int128 encoded = (Int128)mantissa;
+
+            if ((bits[3] & int.MinValue) != 0)
+            {
+                encoded = -encoded;
+            }
+
+            BinaryPrimitives.WriteInt128LittleEndian(
+                bytes, encoded);
+
+            return true;
+        }
+#endif
+
         internal static void GetBytes(decimal value, int precision, int scale, int byteWidth, Span<byte> bytes)
         {
+#if NET7_0_OR_GREATER
+            if (byteWidth == 16 &&
+                TryEncodeDecimal128(value, precision, scale, bytes))
+            {
+                return;
+            }
+#endif
+
             // create BigInteger from decimal
             BigInteger bigInt;
 
@@ -458,12 +577,12 @@ namespace Apache.Arrow
             if (decScale > scale)
                 throw new OverflowException($"Decimal scale cannot be greater than that in the Arrow vector: {decScale} != {scale}");
 
-            if (bigInt >= BigInteger.Pow(10, precision))
+            if (bigInt >= GetEncodingPowerOfTen(precision))
                 throw new OverflowException($"Decimal precision cannot be greater than that in the Arrow vector: {value} has precision > {precision}");
 
             if (decScale < scale) // pad with trailing zeros
             {
-                bigInt *= BigInteger.Pow(10, scale - decScale);
+                bigInt *= GetEncodingPowerOfTen(scale - decScale);
             }
 
             // extract bytes from BigInteger
