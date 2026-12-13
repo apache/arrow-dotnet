@@ -106,7 +106,12 @@ namespace Apache.Arrow.Tests
 
             Assert.Equal(expected, new BigInteger(bytes));
 
+            // Preserve the existing framework-specific overflow behavior.
+#if NETCOREAPP
             Assert.Throws<OverflowException>(() =>
+#else
+            Assert.Throws<ArgumentException>(() =>
+#endif
                 DecimalUtility.GetBytes(
                     value, 38, 10, 16, new byte[16]));
         }
