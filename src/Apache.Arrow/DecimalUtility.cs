@@ -597,6 +597,8 @@ namespace Apache.Arrow
                 throw new OverflowException("Could not extract bytes from integer value " + bigInt);
 #else
             byte[] tempBytes = bigInt.ToByteArray();
+            if (tempBytes.Length > bytes.Length)
+                throw new OverflowException("Could not extract bytes from integer value " + bigInt);
             tempBytes.CopyTo(bytes);
             bytesWritten = tempBytes.Length;
 #endif
