@@ -14,6 +14,7 @@
 // limitations under the License.
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -424,6 +425,102 @@ namespace Apache.Arrow.Tests
             stream.Position = 0;
 
             await ValidateRecordBatchFile(stream, originalBatch);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task WriteLargeRecordBatch_ExceedingInt32MaxValue(bool useAsync)
+        {
+            // Write a >2 GiB batch followed by a small batch to verify 64-bit Footer Block
+            // bodyLength/offset values and random-access reading past the 2 GiB boundary.
+            const int ColumnCount = 260;
+            const int PaddedBufferLength = 8 * 1024 * 1024;
+            const int UnpaddedBufferLength = PaddedBufferLength - 3;
+            long expectedLargeBodyLength = (long)ColumnCount * PaddedBufferLength;
+            Assert.True(expectedLargeBodyLength > int.MaxValue);
+
+            byte[] sharedLargeData = new byte[UnpaddedBufferLength];
+            ArrowBuffer sharedLargeBuffer = new ArrowBuffer(sharedLargeData);
+            byte[] sharedSmallData = new byte[] { 1, 2, 3, 4 };
+            ArrowBuffer sharedSmallBuffer = new ArrowBuffer(sharedSmallData);
+
+            var schemaBuilder = new Schema.Builder();
+            var largeColumns = new IArrowArray[ColumnCount];
+            var smallColumns = new IArrowArray[ColumnCount];
+            for (int i = 0; i < ColumnCount; i++)
+            {
+                schemaBuilder.Field(f => f.Name($"c{i}").DataType(UInt8Type.Default).Nullable(false));
+                largeColumns[i] = new UInt8Array(sharedLargeBuffer, ArrowBuffer.Empty, UnpaddedBufferLength, nullCount: 0, offset: 0);
+                smallColumns[i] = new UInt8Array(sharedSmallBuffer, ArrowBuffer.Empty, sharedSmallData.Length, nullCount: 0, offset: 0);
+            }
+
+            Schema schema = schemaBuilder.Build();
+            using var largeBatch = new RecordBatch(schema, largeColumns, UnpaddedBufferLength);
+            using var smallBatch = new RecordBatch(schema, smallColumns, sharedSmallData.Length);
+            using var stream = new SparseCaptureStream();
+
+            using (var writer = new ArrowFileWriter(stream, schema, leaveOpen: true))
+            {
+                if (useAsync)
+                {
+                    await writer.WriteRecordBatchAsync(largeBatch);
+                    await writer.WriteRecordBatchAsync(smallBatch);
+                    await writer.WriteEndAsync();
+                }
+                else
+                {
+                    writer.WriteRecordBatch(largeBatch);
+                    writer.WriteRecordBatch(smallBatch);
+                    writer.WriteEnd();
+                }
+            }
+
+            // Inspect the Footer directly to verify 64-bit Block offsets and body lengths.
+            long footerLengthPos = stream.Length - ArrowFileConstants.Magic.Length - 4;
+            int footerLength = BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(footerLengthPos, 4));
+            byte[] footerBytes = stream.ReadBytesAt(footerLengthPos - footerLength, footerLength);
+            Flatbuf.Footer footer = Flatbuf.Footer.GetRootAsFooter(ArrowReaderImplementation.CreateByteBuffer(footerBytes));
+
+            Assert.Equal(2, footer.RecordBatchesLength);
+            Flatbuf.Block firstBlock = footer.RecordBatches(0).Value;
+            Flatbuf.Block secondBlock = footer.RecordBatches(1).Value;
+
+            Assert.True(firstBlock.Offset > 0);
+            Assert.True(BitUtility.IsMultipleOf8(firstBlock.Offset));
+            Assert.True(BitUtility.IsMultipleOf8(firstBlock.MetaDataLength));
+            Assert.Equal(expectedLargeBodyLength, firstBlock.BodyLength);
+            Assert.Equal(firstBlock.Offset + firstBlock.MetaDataLength + firstBlock.BodyLength, secondBlock.Offset);
+            Assert.True(secondBlock.Offset > int.MaxValue);
+
+            // Inspect the first batch's Message header at Block[0].Offset.
+            Assert.Equal(MessageSerializer.IpcContinuationToken, BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(firstBlock.Offset, 4)));
+            int messageLength = BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(firstBlock.Offset + 4, 4));
+            byte[] messageBytes = stream.ReadBytesAt(firstBlock.Offset + 8, messageLength);
+            Flatbuf.Message firstMessage = Flatbuf.Message.GetRootAsMessage(ArrowReaderImplementation.CreateByteBuffer(messageBytes));
+            Assert.Equal(expectedLargeBodyLength, firstMessage.BodyLength);
+            Flatbuf.RecordBatch firstFlatbufBatch = firstMessage.HeaderAsRecordBatch();
+            Flatbuf.Buffer lastValueBuffer = firstFlatbufBatch.Buffers(ColumnCount * 2 - 1).Value;
+            Assert.Equal((long)(ColumnCount - 1) * PaddedBufferLength, lastValueBuffer.Offset);
+            Assert.True(lastValueBuffer.Offset > int.MaxValue);
+            Assert.Equal(UnpaddedBufferLength, lastValueBuffer.Length);
+
+            // Reading the small batch past 2 GiB succeeds; reading the >2 GiB batch fails clearly.
+            stream.Position = 0;
+            using var reader = new ArrowFileReader(stream, leaveOpen: true);
+            Assert.Equal(2, await reader.RecordBatchCountAsync());
+
+            using RecordBatch readSecondBatch = await reader.ReadRecordBatchAsync(1);
+            ArrowReaderVerifier.CompareBatches(smallBatch, readSecondBatch, strictCompare: false);
+
+            OverflowException asyncEx = await Assert.ThrowsAsync<OverflowException>(
+                async () => await reader.ReadRecordBatchAsync(0));
+            Assert.Contains(expectedLargeBodyLength.ToString(), asyncEx.Message);
+            Assert.Contains(int.MaxValue.ToString(), asyncEx.Message);
+
+            OverflowException syncEx = Assert.Throws<OverflowException>(() => reader.ReadNextRecordBatch());
+            Assert.Contains(expectedLargeBodyLength.ToString(), syncEx.Message);
+            Assert.Contains(int.MaxValue.ToString(), syncEx.Message);
         }
 
         private static void Shuffle(int[] values, Random random)

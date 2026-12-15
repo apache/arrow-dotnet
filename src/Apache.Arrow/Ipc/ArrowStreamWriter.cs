@@ -93,10 +93,10 @@ namespace Apache.Arrow.Ipc
             public readonly struct Buffer : IDisposable
             {
                 public readonly ReadOnlyMemory<byte> DataBuffer;
-                public readonly int Offset;
+                public readonly long Offset;
                 private readonly IDisposable _owner;
 
-                public Buffer(ReadOnlyMemory<byte> buffer, int offset, IDisposable owner)
+                public Buffer(ReadOnlyMemory<byte> buffer, long offset, IDisposable owner)
                 {
                     DataBuffer = buffer;
                     Offset = offset;
@@ -120,7 +120,7 @@ namespace Apache.Arrow.Ipc
             public IReadOnlyList<Buffer> Buffers => _buffers;
 
             public List<long> VariadicCounts { get; private set; }
-            public int TotalLength { get; private set; }
+            public long TotalLength { get; private set; }
 
             public ArrowRecordBatchFlatBufferBuilder(
                 ICompressionCodec compressionCodec, MemoryAllocator allocator, MemoryStream fallbackCompressionStream)
@@ -642,12 +642,12 @@ namespace Apache.Arrow.Ipc
 
             private Buffer CreateSlicedBuffer(ArrowBuffer buffer, int itemSize, int offset, int length, bool owned)
             {
-                var byteLength = length * itemSize;
-                var paddedLength = CalculatePaddedBufferLength(byteLength);
+                long byteLength = (long)length * itemSize;
+                long paddedLength = BitUtility.RoundUpToMultiplePowerOfTwo(byteLength, MemoryAllocator.DefaultAlignment);
                 if (offset != 0 || paddedLength < buffer.Length)
                 {
-                    var byteOffset = offset * itemSize;
-                    var sliceLength = Math.Min(paddedLength, buffer.Length - byteOffset);
+                    int byteOffset = checked(offset * itemSize);
+                    int sliceLength = (int)Math.Min(paddedLength, buffer.Length - byteOffset);
                     return CreateBuffer(buffer.Memory.Slice(byteOffset, sliceLength),
                         owned ? buffer : null);
                 }
@@ -672,7 +672,7 @@ namespace Apache.Arrow.Ipc
 
             private Buffer CreateBuffer(ReadOnlyMemory<byte> buffer, IDisposable localBufferOwner)
             {
-                int offset = TotalLength;
+                long offset = TotalLength;
                 const int UncompressedLengthSize = 8;
 
                 ReadOnlyMemory<byte> bufferToWrite;
@@ -696,7 +696,7 @@ namespace Apache.Arrow.Ipc
                     {
                         // See format/Message.fbs, and the BUFFER BodyCompressionMethod for documentation on how
                         // compressed buffers are stored.
-                        int newBufferLength = UncompressedLengthSize + buffer.Length;
+                        int newBufferLength = checked(UncompressedLengthSize + buffer.Length);
                         bufferOwner = _allocator.Allocate(newBufferLength);
 
                         if (TryCompress(buffer, bufferOwner.Memory.Slice(UncompressedLengthSize, buffer.Length), out int bytesWritten))
@@ -726,7 +726,7 @@ namespace Apache.Arrow.Ipc
                     localBufferOwner?.Dispose();
                 }
 
-                int paddedLength = checked((int)BitUtility.RoundUpToMultipleOf8(bufferToWrite.Length));
+                long paddedLength = BitUtility.RoundUpToMultipleOf8(bufferToWrite.Length);
                 TotalLength += paddedLength;
                 // if the buffer is owned locally or allocated in the method, we can dispose it after writing the buffer to the stream
                 return new Buffer(bufferToWrite, offset, (IDisposable)bufferOwner ?? localBufferOwner);
@@ -955,8 +955,8 @@ namespace Apache.Arrow.Ipc
                 if (!dataBuffer.IsEmpty)
                 {
                     BaseStream.Write(dataBuffer);
-                    int paddedLength = checked((int)BitUtility.RoundUpToMultipleOf8(dataBuffer.Length));
-                    int padding = paddedLength - dataBuffer.Length;
+                    long paddedLength = BitUtility.RoundUpToMultipleOf8(dataBuffer.Length);
+                    int padding = (int)(paddedLength - dataBuffer.Length);
                     if (padding > 0)
                     {
                         WritePadding(padding);
@@ -990,8 +990,8 @@ namespace Apache.Arrow.Ipc
                 {
                     await BaseStream.WriteAsync(dataBuffer, cancellationToken).ConfigureAwait(false);
 
-                    int paddedLength = checked((int)BitUtility.RoundUpToMultipleOf8(dataBuffer.Length));
-                    int padding = paddedLength - dataBuffer.Length;
+                    long paddedLength = BitUtility.RoundUpToMultipleOf8(dataBuffer.Length);
+                    int padding = (int)(paddedLength - dataBuffer.Length);
                     if (padding > 0)
                     {
                         await WritePaddingAsync(padding).ConfigureAwait(false);
@@ -1474,7 +1474,7 @@ namespace Apache.Arrow.Ipc
         /// The number of bytes written to the stream.
         /// </returns>
         private protected long WriteMessage<T>(
-            Flatbuf.MessageHeader headerType, Offset<T> headerOffset, int bodyLength,
+            Flatbuf.MessageHeader headerType, Offset<T> headerOffset, long bodyLength,
             VectorOffset customMetadataOffset = default)
             where T : struct
         {
@@ -1505,7 +1505,7 @@ namespace Apache.Arrow.Ipc
         /// The number of bytes written to the stream.
         /// </returns>
         private protected virtual async ValueTask<long> WriteMessageAsync<T>(
-            Flatbuf.MessageHeader headerType, Offset<T> headerOffset, int bodyLength,
+            Flatbuf.MessageHeader headerType, Offset<T> headerOffset, long bodyLength,
             VectorOffset customMetadataOffset,
             CancellationToken cancellationToken)
             where T : struct

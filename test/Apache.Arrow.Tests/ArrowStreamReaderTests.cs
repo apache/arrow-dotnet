@@ -595,6 +595,56 @@ namespace Apache.Arrow.Tests
             Assert.Contains("out of range", ex.Message);
         }
 
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        public async Task MalformedBodyLength_StreamReader_OverflowsInt32(bool publiclyVisible, bool useAsync)
+        {
+            const long OversizedBodyLength = (long)int.MaxValue + 1;
+            byte[] buffer = BuildSimpleInt32Batch(rowCount: 3);
+            int messageStart = FindRecordBatchMessageStart(buffer);
+            int messageTablePos = ReadRootTablePos(buffer, messageStart);
+            int bodyLengthPos = ReadFieldAbsolutePos(buffer, messageTablePos, vtableSlot: 10);
+            WriteInt64LittleEndian(buffer, bodyLengthPos, OversizedBodyLength);
+
+            using var stream = new MemoryStream(buffer, 0, buffer.Length, writable: false, publiclyVisible: publiclyVisible);
+            using var reader = new ArrowStreamReader(stream);
+
+            OverflowException ex = useAsync
+                ? await Assert.ThrowsAsync<OverflowException>(async () => await reader.ReadNextRecordBatchAsync())
+                : Assert.Throws<OverflowException>(() => reader.ReadNextRecordBatch());
+
+            Assert.Contains(OversizedBodyLength.ToString(), ex.Message);
+            Assert.Contains(int.MaxValue.ToString(), ex.Message);
+        }
+
+        [Theory]
+        [InlineData(-1L, true, false)]
+        [InlineData(-1L, false, true)]
+        [InlineData(-4294967296L, true, false)]
+        [InlineData(-4294967296L, false, false)]
+        [InlineData(-4294967296L, false, true)]
+        public async Task MalformedBodyLength_StreamReader_Negative(long negativeBodyLength, bool publiclyVisible, bool useAsync)
+        {
+            // -4294967296L (-2^32) would silently truncate to 0 under an unchecked int cast.
+            byte[] buffer = BuildSimpleInt32Batch(rowCount: 3);
+            int messageStart = FindRecordBatchMessageStart(buffer);
+            int messageTablePos = ReadRootTablePos(buffer, messageStart);
+            int bodyLengthPos = ReadFieldAbsolutePos(buffer, messageTablePos, vtableSlot: 10);
+            WriteInt64LittleEndian(buffer, bodyLengthPos, negativeBodyLength);
+
+            using var stream = new MemoryStream(buffer, 0, buffer.Length, writable: false, publiclyVisible: publiclyVisible);
+            using var reader = new ArrowStreamReader(stream);
+
+            InvalidDataException ex = useAsync
+                ? await Assert.ThrowsAsync<InvalidDataException>(async () => await reader.ReadNextRecordBatchAsync())
+                : Assert.Throws<InvalidDataException>(() => reader.ReadNextRecordBatch());
+
+            Assert.Contains(negativeBodyLength.ToString(), ex.Message);
+        }
+
         [Fact]
         public void MalformedRecordBatchLength_OverflowsInt32()
         {

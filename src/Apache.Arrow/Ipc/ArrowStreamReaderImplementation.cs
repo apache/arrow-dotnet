@@ -93,7 +93,7 @@ namespace Apache.Arrow.Ipc
 
                 Flatbuf.Message message = Flatbuf.Message.GetRootAsMessage(CreateByteBuffer(messageBuff));
 
-                int bodyLength = checked((int)message.BodyLength);
+                int bodyLength = GetMessageBodyLength(message);
 
                 IMemoryOwner<byte> bodyBuffOwner = AllocateMessageBodyBuffer(bodyLength);
                 Memory<byte> bodyBuff = bodyBuffOwner.Memory.Slice(0, bodyLength);
@@ -147,13 +147,7 @@ namespace Apache.Arrow.Ipc
 
                 Flatbuf.Message message = Flatbuf.Message.GetRootAsMessage(CreateByteBuffer(messageBuff));
 
-                if (message.BodyLength > int.MaxValue)
-                {
-                    throw new OverflowException(
-                        $"Arrow IPC message body length ({message.BodyLength}) is larger than " +
-                        $"the maximum supported message size ({int.MaxValue})");
-                }
-                int bodyLength = (int)message.BodyLength;
+                int bodyLength = GetMessageBodyLength(message);
 
                 IMemoryOwner<byte> bodyBuffOwner = AllocateMessageBodyBuffer(bodyLength);
                 Memory<byte> bodyBuff = bodyBuffOwner.Memory.Slice(0, bodyLength);
@@ -174,6 +168,24 @@ namespace Apache.Arrow.Ipc
             }
 
             return new ReadResult(messageLength, result);
+        }
+
+        private protected static int GetMessageBodyLength(Flatbuf.Message message)
+        {
+            if (message.BodyLength < 0)
+            {
+                throw new InvalidDataException(
+                    $"Invalid Arrow IPC message body length ({message.BodyLength}).");
+            }
+
+            if (message.BodyLength > int.MaxValue)
+            {
+                throw new OverflowException(
+                    $"Arrow IPC message body length ({message.BodyLength}) is larger than " +
+                    $"the maximum supported message size ({int.MaxValue})");
+            }
+
+            return (int)message.BodyLength;
         }
 
         protected IMemoryOwner<byte> AllocateMessageBodyBuffer(int bodyLength)

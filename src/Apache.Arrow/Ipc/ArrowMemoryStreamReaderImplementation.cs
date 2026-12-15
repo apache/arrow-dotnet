@@ -127,14 +127,7 @@ namespace Apache.Arrow.Ipc
             Memory<byte> messageBuffer = ReadMemory(messageLength);
             Flatbuf.Message message = Flatbuf.Message.GetRootAsMessage(CreateByteBuffer(messageBuffer));
 
-            if (message.BodyLength > int.MaxValue)
-            {
-                throw new OverflowException(
-                    $"Arrow IPC message body length ({message.BodyLength}) is larger than " +
-                    $"the maximum supported message size ({int.MaxValue})");
-            }
-
-            int bodyLength = (int)message.BodyLength;
+            int bodyLength = GetMessageBodyLength(message);
             Memory<byte> sourceBodyBuffer = ReadMemory(bodyLength);
             IMemoryOwner<byte> bodyBufferOwner = AllocateMessageBodyBuffer(bodyLength);
             Memory<byte> bodyBuffer = bodyBufferOwner.Memory.Slice(0, bodyLength);
