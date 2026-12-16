@@ -83,7 +83,7 @@ namespace Apache.Arrow.Flight.Internal
             _recordBatchAppMetadata = null;
         }
 
-        private protected override async ValueTask<long> WriteMessageAsync<T>(MessageHeader headerType, Offset<T> headerOffset, int bodyLength, VectorOffset customMetadataOffset, CancellationToken cancellationToken)
+        private protected override async ValueTask<long> WriteMessageAsync<T>(MessageHeader headerType, Offset<T> headerOffset, long bodyLength, VectorOffset customMetadataOffset, CancellationToken cancellationToken)
         {
             // The previous message's body is now fully buffered; flush it as its own frame.
             if (_hasPendingMessage)

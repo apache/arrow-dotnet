@@ -978,6 +978,108 @@ namespace Apache.Arrow.Tests
             Assert.Equal("", readMetadata["empty"]);
         }
 
+        [Theory]
+        [InlineData(false, 260)] // > 2 GiB (crosses int.MaxValue)
+        [InlineData(true, 260)]  // > 2 GiB async
+        [InlineData(false, 520)] // > 4 GiB (crosses uint.MaxValue)
+        public async Task WriteLargeRecordBatch_ExceedingInt32MaxValue(bool useAsync, int columnCount)
+        {
+            // Reuse one ~8 MiB non-8-byte-aligned buffer across columns so the batch body exceeds
+            // 2 GiB (and 4 GiB) while keeping test memory small and exercising per-buffer padding.
+            const int PaddedBufferLength = 8 * 1024 * 1024;
+            const int PaddingLength = 3;
+            const int UnpaddedBufferLength = PaddedBufferLength - PaddingLength;
+            long expectedBodyLength = (long)columnCount * PaddedBufferLength;
+            Assert.True(expectedBodyLength > int.MaxValue);
+
+            byte[] sharedData = new byte[UnpaddedBufferLength];
+            ArrowBuffer sharedBuffer = new ArrowBuffer(sharedData);
+
+            var schemaBuilder = new Schema.Builder();
+            var columns = new IArrowArray[columnCount];
+            for (int i = 0; i < columnCount; i++)
+            {
+                schemaBuilder.Field(f => f.Name($"c{i}").DataType(UInt8Type.Default).Nullable(false));
+                columns[i] = new UInt8Array(sharedBuffer, ArrowBuffer.Empty, UnpaddedBufferLength, nullCount: 0, offset: 0);
+            }
+
+            Schema schema = schemaBuilder.Build();
+            using var batch = new RecordBatch(schema, columns, UnpaddedBufferLength);
+            using var stream = new SparseCaptureStream();
+
+            using (var writer = new ArrowStreamWriter(stream, schema, leaveOpen: true))
+            {
+                if (useAsync)
+                {
+                    await writer.WriteRecordBatchAsync(batch);
+                    await writer.WriteEndAsync();
+                }
+                else
+                {
+                    writer.WriteRecordBatch(batch);
+                    writer.WriteEnd();
+                }
+            }
+
+            // Skip schema message header (bodyLength = 0) and inspect the RecordBatch message.
+            long pos = 0;
+            Assert.Equal(MessageSerializer.IpcContinuationToken, BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(pos, 4)));
+            int schemaMetadataLength = BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(pos + 4, 4));
+            pos += 8 + schemaMetadataLength;
+
+            Assert.Equal(MessageSerializer.IpcContinuationToken, BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(pos, 4)));
+            int batchMetadataLength = BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(pos + 4, 4));
+            byte[] batchMessageBytes = stream.ReadBytesAt(pos + 8, batchMetadataLength);
+            long bodyStart = pos + 8 + batchMetadataLength;
+
+            Flatbuf.Message message = Flatbuf.Message.GetRootAsMessage(ArrowReaderImplementation.CreateByteBuffer(batchMessageBytes));
+            Assert.Equal(Flatbuf.MessageHeader.RecordBatch, message.HeaderType);
+            Assert.Equal(expectedBodyLength, message.BodyLength);
+
+            Flatbuf.RecordBatch flatbufBatch = message.HeaderAsRecordBatch();
+            Assert.Equal(columnCount * 2, flatbufBatch.BuffersLength);
+
+            long expectedOffset = 0;
+            for (int i = 0; i < columnCount; i++)
+            {
+                Flatbuf.Buffer validityBuffer = flatbufBatch.Buffers(2 * i).Value;
+                Assert.Equal(expectedOffset, validityBuffer.Offset);
+                Assert.Equal(0L, validityBuffer.Length);
+
+                Flatbuf.Buffer valueBuffer = flatbufBatch.Buffers(2 * i + 1).Value;
+                Assert.Equal(expectedOffset, valueBuffer.Offset);
+                Assert.Equal(UnpaddedBufferLength, valueBuffer.Length);
+
+                expectedOffset += PaddedBufferLength;
+            }
+            Assert.Equal(expectedBodyLength, expectedOffset);
+
+            // Verify stream length, body bytes written, trailing padding past 2 GiB, and EOS marker.
+            Assert.Equal((long)columnCount * UnpaddedBufferLength, stream.LargeBytesWritten);
+            Assert.Equal(bodyStart + expectedBodyLength + 8, stream.Length);
+            Assert.Equal(new byte[PaddingLength], stream.ReadBytesAt(bodyStart + expectedBodyLength - PaddingLength, PaddingLength));
+            Assert.Equal(MessageSerializer.IpcContinuationToken, BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(stream.Length - 8, 4)));
+            Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(stream.ReadBytesAt(stream.Length - 4, 4)));
+
+            // Reading the written batch back fails before allocating or reading the body.
+            stream.Position = 0;
+            using (var reader = new ArrowStreamReader(stream, leaveOpen: true))
+            {
+                OverflowException syncEx = Assert.Throws<OverflowException>(() => reader.ReadNextRecordBatch());
+                Assert.Contains(expectedBodyLength.ToString(), syncEx.Message);
+                Assert.Contains("int.MaxValue", syncEx.Message);
+            }
+
+            stream.Position = 0;
+            using (var reader = new ArrowStreamReader(stream, leaveOpen: true))
+            {
+                OverflowException asyncEx = await Assert.ThrowsAsync<OverflowException>(
+                    async () => await reader.ReadNextRecordBatchAsync());
+                Assert.Contains(expectedBodyLength.ToString(), asyncEx.Message);
+                Assert.Contains("int.MaxValue", asyncEx.Message);
+            }
+        }
+
         /// <summary>
         /// A metadata collection that can hold a null key, which <see cref="Dictionary{TKey, TValue}"/> cannot.
         /// </summary>
