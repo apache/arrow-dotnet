@@ -420,7 +420,7 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_CalculatePadding_System_Int64_System_Int32_" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.CalculatePadding(System.Int64,System.Int32)">
     <span dir="auto">CalculatePadding(long, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1582"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1627"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -458,7 +458,7 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_Dispose" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.Dispose">
     <span dir="auto">Dispose()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1618"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1663"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -484,7 +484,7 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteEnd" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.WriteEnd">
     <span dir="auto">WriteEnd()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1246"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1291"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -510,7 +510,7 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteEndAsync_System_Threading_CancellationToken_" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.WriteEndAsync(System.Threading.CancellationToken)">
     <span dir="auto">WriteEndAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1255"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1300"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -546,10 +546,11 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteRecordBatch_Apache_Arrow_RecordBatch_" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.WriteRecordBatch(Apache.Arrow.RecordBatch)">
     <span dir="auto">WriteRecordBatch(RecordBatch)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1208"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1219"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Writes a record batch to the stream.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -569,6 +570,14 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteRecordBatch_Apache_Arrow_RecordBatch__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>A record batch whose serialized IPC message body cannot fit in a single .NET buffer
+(at most <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32.maxvalue">MaxValue</a> bytes, and slightly less depending on the reader's
+allocator) can be written for consumption by other Arrow implementations, but cannot
+be read back by <a class="xref" href="Apache.Arrow.Ipc.ArrowStreamReader.html">ArrowStreamReader</a> or <a class="xref" href="Apache.Arrow.Ipc.ArrowFileReader.html">ArrowFileReader</a>.
+Split large data into smaller record batches if the output needs to be read back by
+this library.</p>
+</div>
 
 
 
@@ -577,10 +586,11 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteRecordBatch_Apache_Arrow_RecordBatch_System_Collections_Generic_IReadOnlyDictionary_System_String_System_String__" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.WriteRecordBatch(Apache.Arrow.RecordBatch,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
     <span dir="auto">WriteRecordBatch(RecordBatch, IReadOnlyDictionary&lt;string, string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1213"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1235"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Writes a record batch to the stream with custom metadata attached to its IPC message.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -602,6 +612,14 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteRecordBatch_Apache_Arrow_RecordBatch_System_Collections_Generic_IReadOnlyDictionary_System_String_System_String___remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>A record batch whose serialized IPC message body cannot fit in a single .NET buffer
+(at most <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32.maxvalue">MaxValue</a> bytes, and slightly less depending on the reader's
+allocator) can be written for consumption by other Arrow implementations, but cannot
+be read back by <a class="xref" href="Apache.Arrow.Ipc.ArrowStreamReader.html">ArrowStreamReader</a> or <a class="xref" href="Apache.Arrow.Ipc.ArrowFileReader.html">ArrowFileReader</a>.
+Split large data into smaller record batches if the output needs to be read back by
+this library.</p>
+</div>
 
 
 
@@ -610,10 +628,12 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteRecordBatchAsync_Apache_Arrow_RecordBatch_System_Collections_Generic_IReadOnlyDictionary_System_String_System_String__System_Threading_CancellationToken_" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.WriteRecordBatchAsync(Apache.Arrow.RecordBatch,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String},System.Threading.CancellationToken)">
     <span dir="auto">WriteRecordBatchAsync(RecordBatch, IReadOnlyDictionary&lt;string, string&gt;, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1223"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1268"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Asynchronously writes a record batch to the stream with custom metadata attached to
+its IPC message.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -642,6 +662,14 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteRecordBatchAsync_Apache_Arrow_RecordBatch_System_Collections_Generic_IReadOnlyDictionary_System_String_System_String__System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>A record batch whose serialized IPC message body cannot fit in a single .NET buffer
+(at most <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32.maxvalue">MaxValue</a> bytes, and slightly less depending on the reader's
+allocator) can be written for consumption by other Arrow implementations, but cannot
+be read back by <a class="xref" href="Apache.Arrow.Ipc.ArrowStreamReader.html">ArrowStreamReader</a> or <a class="xref" href="Apache.Arrow.Ipc.ArrowFileReader.html">ArrowFileReader</a>.
+Split large data into smaller record batches if the output needs to be read back by
+this library.</p>
+</div>
 
 
 
@@ -650,10 +678,11 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteRecordBatchAsync_Apache_Arrow_RecordBatch_System_Threading_CancellationToken_" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.WriteRecordBatchAsync(Apache.Arrow.RecordBatch,System.Threading.CancellationToken)">
     <span dir="auto">WriteRecordBatchAsync(RecordBatch, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1218"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1251"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Asynchronously writes a record batch to the stream.</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -680,6 +709,14 @@
 
 
 
+  <h4 class="section" id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteRecordBatchAsync_Apache_Arrow_RecordBatch_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>A record batch whose serialized IPC message body cannot fit in a single .NET buffer
+(at most <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32.maxvalue">MaxValue</a> bytes, and slightly less depending on the reader's
+allocator) can be written for consumption by other Arrow implementations, but cannot
+be read back by <a class="xref" href="Apache.Arrow.Ipc.ArrowStreamReader.html">ArrowStreamReader</a> or <a class="xref" href="Apache.Arrow.Ipc.ArrowFileReader.html">ArrowFileReader</a>.
+Split large data into smaller record batches if the output needs to be read back by
+this library.</p>
+</div>
 
 
 
@@ -688,7 +725,7 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteStart" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.WriteStart">
     <span dir="auto">WriteStart()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1228"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1273"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -714,7 +751,7 @@
 
   <h3 id="Apache_Arrow_Ipc_ArrowStreamWriter_WriteStartAsync_System_Threading_CancellationToken_" data-uid="Apache.Arrow.Ipc.ArrowStreamWriter.WriteStartAsync(System.Threading.CancellationToken)">
     <span dir="auto">WriteStartAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1237"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow/Ipc/ArrowStreamWriter.cs/#L1282"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
