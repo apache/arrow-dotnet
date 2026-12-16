@@ -182,7 +182,7 @@ namespace Apache.Arrow.Ipc
             {
                 throw new OverflowException(
                     $"Arrow IPC message body length ({message.BodyLength}) is larger than " +
-                    $"the maximum supported message size ({int.MaxValue})");
+                    "int.MaxValue, the most a single .NET buffer can hold.");
             }
 
             return (int)message.BodyLength;

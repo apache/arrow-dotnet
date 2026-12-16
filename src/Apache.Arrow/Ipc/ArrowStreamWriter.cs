@@ -1205,21 +1205,66 @@ namespace Apache.Arrow.Ipc
         {
         }
 
+        /// <summary>
+        /// Writes a record batch to the stream.
+        /// </summary>
+        /// <remarks>
+        /// A record batch whose serialized IPC message body cannot fit in a single .NET buffer
+        /// (at most <see cref="int.MaxValue"/> bytes, and slightly less depending on the reader's
+        /// allocator) can be written for consumption by other Arrow implementations, but cannot
+        /// be read back by <see cref="ArrowStreamReader"/> or <see cref="ArrowFileReader"/>.
+        /// Split large data into smaller record batches if the output needs to be read back by
+        /// this library.
+        /// </remarks>
         public virtual void WriteRecordBatch(RecordBatch recordBatch)
         {
             WriteRecordBatchInternal(recordBatch, customMetadata: null);
         }
 
+        /// <summary>
+        /// Writes a record batch to the stream with custom metadata attached to its IPC message.
+        /// </summary>
+        /// <remarks>
+        /// A record batch whose serialized IPC message body cannot fit in a single .NET buffer
+        /// (at most <see cref="int.MaxValue"/> bytes, and slightly less depending on the reader's
+        /// allocator) can be written for consumption by other Arrow implementations, but cannot
+        /// be read back by <see cref="ArrowStreamReader"/> or <see cref="ArrowFileReader"/>.
+        /// Split large data into smaller record batches if the output needs to be read back by
+        /// this library.
+        /// </remarks>
         public virtual void WriteRecordBatch(RecordBatch recordBatch, IReadOnlyDictionary<string, string> customMetadata)
         {
             WriteRecordBatchInternal(recordBatch, customMetadata);
         }
 
+        /// <summary>
+        /// Asynchronously writes a record batch to the stream.
+        /// </summary>
+        /// <remarks>
+        /// A record batch whose serialized IPC message body cannot fit in a single .NET buffer
+        /// (at most <see cref="int.MaxValue"/> bytes, and slightly less depending on the reader's
+        /// allocator) can be written for consumption by other Arrow implementations, but cannot
+        /// be read back by <see cref="ArrowStreamReader"/> or <see cref="ArrowFileReader"/>.
+        /// Split large data into smaller record batches if the output needs to be read back by
+        /// this library.
+        /// </remarks>
         public virtual Task WriteRecordBatchAsync(RecordBatch recordBatch, CancellationToken cancellationToken = default)
         {
             return WriteRecordBatchInternalAsync(recordBatch, customMetadata: null, cancellationToken);
         }
 
+        /// <summary>
+        /// Asynchronously writes a record batch to the stream with custom metadata attached to
+        /// its IPC message.
+        /// </summary>
+        /// <remarks>
+        /// A record batch whose serialized IPC message body cannot fit in a single .NET buffer
+        /// (at most <see cref="int.MaxValue"/> bytes, and slightly less depending on the reader's
+        /// allocator) can be written for consumption by other Arrow implementations, but cannot
+        /// be read back by <see cref="ArrowStreamReader"/> or <see cref="ArrowFileReader"/>.
+        /// Split large data into smaller record batches if the output needs to be read back by
+        /// this library.
+        /// </remarks>
         public virtual Task WriteRecordBatchAsync(RecordBatch recordBatch, IReadOnlyDictionary<string, string> customMetadata, CancellationToken cancellationToken = default)
         {
             return WriteRecordBatchInternalAsync(recordBatch, customMetadata, cancellationToken);

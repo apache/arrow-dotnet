@@ -516,11 +516,11 @@ namespace Apache.Arrow.Tests
             OverflowException asyncEx = await Assert.ThrowsAsync<OverflowException>(
                 async () => await reader.ReadRecordBatchAsync(0));
             Assert.Contains(expectedLargeBodyLength.ToString(), asyncEx.Message);
-            Assert.Contains(int.MaxValue.ToString(), asyncEx.Message);
+            Assert.Contains("int.MaxValue", asyncEx.Message);
 
             OverflowException syncEx = Assert.Throws<OverflowException>(() => reader.ReadNextRecordBatch());
             Assert.Contains(expectedLargeBodyLength.ToString(), syncEx.Message);
-            Assert.Contains(int.MaxValue.ToString(), syncEx.Message);
+            Assert.Contains("int.MaxValue", syncEx.Message);
         }
 
         private static void Shuffle(int[] values, Random random)

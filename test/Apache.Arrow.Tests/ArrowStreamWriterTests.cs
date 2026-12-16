@@ -1067,7 +1067,7 @@ namespace Apache.Arrow.Tests
             {
                 OverflowException syncEx = Assert.Throws<OverflowException>(() => reader.ReadNextRecordBatch());
                 Assert.Contains(expectedBodyLength.ToString(), syncEx.Message);
-                Assert.Contains(int.MaxValue.ToString(), syncEx.Message);
+                Assert.Contains("int.MaxValue", syncEx.Message);
             }
 
             stream.Position = 0;
@@ -1076,7 +1076,7 @@ namespace Apache.Arrow.Tests
                 OverflowException asyncEx = await Assert.ThrowsAsync<OverflowException>(
                     async () => await reader.ReadNextRecordBatchAsync());
                 Assert.Contains(expectedBodyLength.ToString(), asyncEx.Message);
-                Assert.Contains(int.MaxValue.ToString(), asyncEx.Message);
+                Assert.Contains("int.MaxValue", asyncEx.Message);
             }
         }
 

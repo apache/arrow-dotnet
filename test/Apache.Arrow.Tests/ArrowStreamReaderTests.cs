@@ -617,7 +617,8 @@ namespace Apache.Arrow.Tests
                 : Assert.Throws<OverflowException>(() => reader.ReadNextRecordBatch());
 
             Assert.Contains(OversizedBodyLength.ToString(), ex.Message);
-            Assert.Contains(int.MaxValue.ToString(), ex.Message);
+            Assert.Contains("int.MaxValue", ex.Message);
+            Assert.Contains("single .NET buffer", ex.Message);
         }
 
         [Theory]
