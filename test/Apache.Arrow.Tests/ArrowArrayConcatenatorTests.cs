@@ -797,6 +797,21 @@ namespace Apache.Arrow.Tests
                     IntervalType.MonthDayNanosecond,
                 };
 
+            // Union type ids don't have to be the child indices.
+            foreach (int[] typeIds in new[] { new[] { 1, 0 }, new[] { 5, 7 } })
+            {
+                foreach (UnionMode mode in new[] { UnionMode.Sparse, UnionMode.Dense })
+                {
+                    targetTypes.Add(new UnionType(
+                        new List<Field>{
+                            new Field.Builder().Name("Strings").DataType(StringType.Default).Nullable(true).Build(),
+                            new Field.Builder().Name("Ints").DataType(Int32Type.Default).Nullable(true).Build()
+                        },
+                        typeIds,
+                        mode));
+                }
+            }
+
             foreach (IArrowType type in targetTypes)
             {
                 var creator = new TestDataGenerator(slicedArrays);
@@ -1096,12 +1111,13 @@ namespace Apache.Arrow.Tests
                     {
                         bool includeInResult = IncludeInResult(i, j);
                         byte index = (byte)Math.Min(j % 3, 1);
+                        byte typeId = (byte)type.TypeIds[index];
                         int? intValue = (index == 1) ? dataList[j] : null;
                         string stringValue = (index == 1) ? null : dataList[j]?.ToString();
-                        typeBuilder.Append(index);
+                        typeBuilder.Append(typeId);
                         if (includeInResult)
                         {
-                            typeResultBuilder.Append(index);
+                            typeResultBuilder.Append(typeId);
                         }
 
                         if (isDense)
