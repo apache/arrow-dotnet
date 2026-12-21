@@ -52,7 +52,8 @@ namespace Apache.Arrow
 
         public int NullCount => Data.GetNullCount();
 
-        public bool IsValid(int index) => NullCount == 0 || FieldIsValid(Fields[TypeIds[index]], index);
+        public bool IsValid(int index) =>
+            NullCount == 0 || FieldIsValid(Fields[Type.GetChildIndex(TypeIds[index])], index);
 
         public bool IsNull(int index) => !IsValid(index);
 

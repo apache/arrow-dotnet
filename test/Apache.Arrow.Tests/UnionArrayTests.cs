@@ -14,6 +14,7 @@
 // limitations under the License.
 
 using System;
+using System.IO;
 using System.Linq;
 using Apache.Arrow.Types;
 using Xunit;
@@ -22,12 +23,25 @@ namespace Apache.Arrow.Tests;
 
 public class UnionArrayTests
 {
-    [Theory]
-    [InlineData(UnionMode.Sparse)]
-    [InlineData(UnionMode.Dense)]
-    public void UnionArrayIsNull(UnionMode mode)
+    // Type ids don't have to be the child indices, so also use ids that are
+    // swapped relative to the children or larger than the number of children.
+    public static TheoryData<UnionMode, int[]> ModesAndTypeIds()
     {
-        var (array, expectedNull) = BuildUnionArray(mode, 100);
+        var data = new TheoryData<UnionMode, int[]>();
+        foreach (var mode in new[] { UnionMode.Sparse, UnionMode.Dense })
+        {
+            data.Add(mode, new[] { 0, 1 });
+            data.Add(mode, new[] { 1, 0 });
+            data.Add(mode, new[] { 5, 7 });
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(ModesAndTypeIds))]
+    public void UnionArrayIsNull(UnionMode mode, int[] typeIds)
+    {
+        var (array, expectedNull) = BuildUnionArray(mode, typeIds, 100);
 
         for (var i = 0; i < array.Length; ++i)
         {
@@ -37,11 +51,19 @@ public class UnionArrayTests
     }
 
     [Theory]
-    [InlineData(UnionMode.Sparse)]
-    [InlineData(UnionMode.Dense)]
-    public void UnionArraySlice(UnionMode mode)
+    [MemberData(nameof(ModesAndTypeIds))]
+    public void UnionArrayComputesNullCount(UnionMode mode, int[] typeIds)
     {
-        var (array, expectedNull) = BuildUnionArray(mode, 10);
+        var (array, expectedNull) = BuildUnionArray(mode, typeIds, 100, computeNullCount: true);
+
+        Assert.Equal(expectedNull.Count(isNull => isNull), array.NullCount);
+    }
+
+    [Theory]
+    [MemberData(nameof(ModesAndTypeIds))]
+    public void UnionArraySlice(UnionMode mode, int[] typeIds)
+    {
+        var (array, expectedNull) = BuildUnionArray(mode, typeIds, 10);
 
         for (var offset = 0; offset < array.Length; ++offset)
         {
@@ -65,16 +87,15 @@ public class UnionArrayTests
     }
 
     [Theory]
-    [InlineData(UnionMode.Sparse)]
-    [InlineData(UnionMode.Dense)]
-    public void UnionArrayConstructedWithOffset(UnionMode mode)
+    [MemberData(nameof(ModesAndTypeIds))]
+    public void UnionArrayConstructedWithOffset(UnionMode mode, int[] typeIds)
     {
         const int length = 10;
-        var (array, expectedNull) = BuildUnionArray(mode, length);
+        var (array, expectedNull) = BuildUnionArray(mode, typeIds, length);
 
         for (var offset = 0; offset < array.Length; ++offset)
         {
-            var (slicedArray, _) = BuildUnionArray(mode, length, offset);
+            var (slicedArray, _) = BuildUnionArray(mode, typeIds, length, offset);
 
             var nullCount = 0;
             for (var i = 0; i < slicedArray.Length; ++i)
@@ -90,26 +111,53 @@ public class UnionArrayTests
         }
     }
 
+    [Theory]
+    [InlineData(UnionMode.Sparse)]
+    [InlineData(UnionMode.Dense)]
+    public void UnionArrayRejectsUnknownTypeId(UnionMode mode)
+    {
+        var fields = new[]
+        {
+            new Field("field0", new Int32Type(), true),
+            new Field("field1", new Int32Type(), true),
+        };
+        var type = new UnionType(fields, new[] { 5, 7 }, mode);
+        var children = new IArrowArray[]
+        {
+            new Int32Array.Builder().Append(1).AppendNull().Build(),
+            new Int32Array.Builder().Append(2).AppendNull().Build(),
+        };
+        // 6 isn't one of the type ids.
+        var typeIdsBuffer = new ArrowBuffer.Builder<byte>().Append(5).Append(6).Build();
+
+        UnionArray array = mode == UnionMode.Dense
+            ? new DenseUnionArray(type, 2, children, typeIdsBuffer, new ArrowBuffer.Builder<int>().Append(0).Append(1).Build(), nullCount: -1)
+            : new SparseUnionArray(type, 2, children, typeIdsBuffer, nullCount: -1);
+
+        Assert.Throws<InvalidDataException>(() => array.NullCount);
+    }
+
     private static void CompareValue(UnionArray originalArray, int originalIndex, UnionArray slicedArray, int sliceIndex)
     {
         var typeId = originalArray.TypeIds[originalIndex];
         var sliceTypeId = slicedArray.TypeIds[sliceIndex];
         Assert.Equal(typeId, sliceTypeId);
 
-        switch (typeId)
+        var childIndex = System.Array.IndexOf(originalArray.Type.TypeIds, (int)typeId);
+        switch (childIndex)
         {
             case 0:
-                CompareFieldValue<int, Int32Array>(typeId, originalArray, originalIndex, slicedArray, sliceIndex);
+                CompareFieldValue<int, Int32Array>(childIndex, originalArray, originalIndex, slicedArray, sliceIndex);
                 break;
             case 1:
-                CompareFieldValue<float, FloatArray>(typeId, originalArray, originalIndex, slicedArray, sliceIndex);
+                CompareFieldValue<float, FloatArray>(childIndex, originalArray, originalIndex, slicedArray, sliceIndex);
                 break;
             default:
                 throw new Exception($"Unexpected type id {typeId}");
         }
     }
 
-    private static void CompareFieldValue<T, TArray>(byte typeId, UnionArray originalArray, int originalIndex, UnionArray slicedArray, int sliceIndex)
+    private static void CompareFieldValue<T, TArray>(int childIndex, UnionArray originalArray, int originalIndex, UnionArray slicedArray, int sliceIndex)
         where T : struct, IEquatable<T>
         where TArray : PrimitiveArray<T>
     {
@@ -120,19 +168,19 @@ public class UnionArrayTests
             originalIndex = denseOriginalArray.ValueOffsets[originalIndex];
             sliceIndex = ((DenseUnionArray)slicedArray).ValueOffsets[sliceIndex];
         }
-        var originalValue = ((TArray)originalArray.Fields[typeId]).GetValue(originalIndex);
-        var sliceValue = ((TArray)slicedArray.Fields[typeId]).GetValue(sliceIndex);
+        var originalValue = ((TArray)originalArray.Fields[childIndex]).GetValue(originalIndex);
+        var sliceValue = ((TArray)slicedArray.Fields[childIndex]).GetValue(sliceIndex);
         Assert.Equal(originalValue, sliceValue);
     }
 
-    private static (UnionArray array, bool[] isNull) BuildUnionArray(UnionMode mode, int length, int offset = 0)
+    private static (UnionArray array, bool[] isNull) BuildUnionArray(
+        UnionMode mode, int[] typeIds, int length, int offset = 0, bool computeNullCount = false)
     {
         var fields = new Field[]
         {
             new Field("field0", new Int32Type(), true),
             new Field("field1", new FloatType(), true),
         };
-        var typeIds = new[] { 0, 1 };
         var type = new UnionType(fields, typeIds, mode);
 
         var nullCount = 0;
@@ -150,7 +198,7 @@ public class UnionArrayTests
 
             if (i % 2 == 0)
             {
-                typeIdsBuilder.Append(0);
+                typeIdsBuilder.Append((byte)typeIds[0]);
                 if (mode == UnionMode.Sparse)
                 {
                     field1Builder.Append(0.0f);
@@ -171,7 +219,7 @@ public class UnionArrayTests
             }
             else
             {
-                typeIdsBuilder.Append(1);
+                typeIdsBuilder.Append((byte)typeIds[1]);
                 if (mode == UnionMode.Sparse)
                 {
                     field0Builder.Append(0);
@@ -199,6 +247,11 @@ public class UnionArrayTests
             field0Builder.Build(),
             field1Builder.Build()
         };
+
+        if (computeNullCount)
+        {
+            nullCount = -1;
+        }
 
         UnionArray array = mode == UnionMode.Dense
             ? new DenseUnionArray(type, length - offset, children, typeIdsBuffer, valuesOffsetBuffer, nullCount, offset)

@@ -838,7 +838,7 @@ namespace Apache.Arrow
                     buffers[0] = ConcatenateUnionTypeBuffer();
                     if (bufferCount > 1)
                     {
-                        buffers[1] = ConcatenateUnionOffsetBuffer();
+                        buffers[1] = ConcatenateUnionOffsetBuffer(type);
                     }
                 }
                 catch
@@ -1985,7 +1985,7 @@ namespace Apache.Arrow
                 return BuildBuffer(owner, _totalLength);
             }
 
-            private ArrowBuffer ConcatenateUnionOffsetBuffer()
+            private ArrowBuffer ConcatenateUnionOffsetBuffer(UnionType type)
             {
                 int byteLength = checked(_totalLength * sizeof(int));
                 IMemoryOwner<byte> owner = AllocateBuffer(byteLength, out Span<byte> bytes);
@@ -2007,8 +2007,8 @@ namespace Apache.Arrow
                         ReadOnlySpan<int> offsetSpan = arrayData.Buffers[1].Span.CastTo<int>().Slice(arrayData.Offset, arrayData.Length);
                         for (int i = 0; i < arrayData.Length; ++i)
                         {
-                            var typeId = typeSpan[i];
-                            destination[position++] = checked(baseOffsets[typeId] + offsetSpan[i]);
+                            var childIndex = type.GetChildIndex(typeSpan[i]);
+                            destination[position++] = checked(baseOffsets[childIndex] + offsetSpan[i]);
                         }
 
                         for (int i = 0; i < typeCount; ++i)

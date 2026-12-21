@@ -60,6 +60,7 @@ namespace Apache.Arrow
 
         internal new static int ComputeNullCount(ArrayData data)
         {
+            var type = (UnionType)data.DataType;
             var offset = data.Offset;
             var length = data.Length;
             var typeIds = data.Buffers[0].Span.Slice(offset, length);
@@ -72,8 +73,8 @@ namespace Apache.Arrow
             var nullCount = 0;
             for (var i = 0; i < data.Length; ++i)
             {
-                var typeId = typeIds[i];
-                nullCount += childArrays[typeId].IsNull(offset + i) ? 1 : 0;
+                var childIndex = type.GetChildIndex(typeIds[i]);
+                nullCount += childArrays[childIndex].IsNull(offset + i) ? 1 : 0;
             }
 
             return nullCount;
