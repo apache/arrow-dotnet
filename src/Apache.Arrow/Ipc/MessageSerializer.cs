@@ -24,6 +24,18 @@ namespace Apache.Arrow.Ipc
     {
         public const int IpcContinuationToken = -1;
 
+        /// <summary>
+        /// The maximum depth of nested fields in a schema. The format sets no limit, but reading a field recurses
+        /// into its children. Arrow C++ stops at about the same depth.
+        /// </summary>
+        internal const int MaxFieldDepth = 128;
+
+        /// <summary>
+        /// The fewest bytes a field or a metadata entry takes up in a message: its offset in the list it belongs
+        /// to, and the start of its own table.
+        /// </summary>
+        private const int MinTableSize = 2 * sizeof(int);
+
         public static Types.NumberType GetNumberType(int bitWidth, bool signed)
         {
             if (signed)
@@ -59,11 +71,16 @@ namespace Apache.Arrow.Ipc
 
         internal static Schema GetSchema(Flatbuf.Schema schema, ref DictionaryMemo dictionaryMemo, ExtensionTypeRegistry extensionRegistry)
         {
+            // In a malformed message, fields can share their children or be their own child, so a few bytes can
+            // describe any number of them. Reading no more than fit in the message keeps the work in proportion.
+            int remainingTables = schema.ByteBuffer.Length / MinTableSize;
+
+            int fieldCount = CountTables(schema.FieldsLength, ref remainingTables);
             List<Field> fields = new List<Field>();
-            for (int i = 0; i < schema.FieldsLength; i++)
+            for (int i = 0; i < fieldCount; i++)
             {
                 Flatbuf.Field field = schema.Fields(i).GetValueOrDefault();
-                fields.Add(FieldFromFlatbuffer(field, ref dictionaryMemo, extensionRegistry));
+                fields.Add(FieldFromFlatbuffer(field, ref dictionaryMemo, extensionRegistry, depth: 1, ref remainingTables));
             }
 
             Dictionary<string, string> metadata = schema.CustomMetadataLength > 0 ? new Dictionary<string, string>() : null;
@@ -77,21 +94,48 @@ namespace Apache.Arrow.Ipc
             return new Schema(fields, metadata, copyCollections: false);
         }
 
-        private static Field FieldFromFlatbuffer(Flatbuf.Field flatbufField, ref DictionaryMemo dictionaryMemo, ExtensionTypeRegistry extensionRegistry)
+        /// <summary>
+        /// Returns <paramref name="count"/> after taking that many fields or metadata entries off the number that
+        /// the message can still hold.
+        /// </summary>
+        private static int CountTables(int count, ref int remainingTables)
         {
-            Field[] childFields = flatbufField.ChildrenLength > 0 ? new Field[flatbufField.ChildrenLength] : null;
-            for (int i = 0; i < flatbufField.ChildrenLength; i++)
+            if (count > remainingTables)
+            {
+                throw new InvalidDataException("The schema has more fields than fit in its message.");
+            }
+
+            remainingTables -= Math.Max(count, 0);
+            return count;
+        }
+
+        private static Field FieldFromFlatbuffer(
+            Flatbuf.Field flatbufField,
+            ref DictionaryMemo dictionaryMemo,
+            ExtensionTypeRegistry extensionRegistry,
+            int depth,
+            ref int remainingTables)
+        {
+            if (depth > MaxFieldDepth)
+            {
+                throw new InvalidDataException($"The fields of the schema are nested more than {MaxFieldDepth} deep.");
+            }
+
+            int childCount = CountTables(flatbufField.ChildrenLength, ref remainingTables);
+            Field[] childFields = childCount > 0 ? new Field[childCount] : null;
+            for (int i = 0; i < childCount; i++)
             {
                 Flatbuf.Field? childFlatbufField = flatbufField.Children(i);
-                childFields[i] = FieldFromFlatbuffer(childFlatbufField.Value, ref dictionaryMemo, extensionRegistry);
+                childFields[i] = FieldFromFlatbuffer(childFlatbufField.Value, ref dictionaryMemo, extensionRegistry, depth + 1, ref remainingTables);
             }
 
             Flatbuf.DictionaryEncoding? dictionaryEncoding = flatbufField.Dictionary;
             IArrowType type = GetFieldArrowType(flatbufField, childFields);
 
             // Build metadata first (needed for extension type resolution)
-            Dictionary<string, string> metadata = flatbufField.CustomMetadataLength > 0 ? new Dictionary<string, string>() : null;
-            for (int i = 0; i < flatbufField.CustomMetadataLength; i++)
+            int metadataCount = CountTables(flatbufField.CustomMetadataLength, ref remainingTables);
+            Dictionary<string, string> metadata = metadataCount > 0 ? new Dictionary<string, string>() : null;
+            for (int i = 0; i < metadataCount; i++)
             {
                 Flatbuf.KeyValue keyValue = flatbufField.CustomMetadata(i).GetValueOrDefault();
                 metadata[keyValue.Key] = keyValue.Value;
