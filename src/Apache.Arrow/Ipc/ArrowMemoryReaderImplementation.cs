@@ -145,7 +145,7 @@ namespace Apache.Arrow.Ipc
                 _bufferPosition += sizeof(int);
             }
 
-            ByteBuffer schemaBuffer = CreateByteBuffer(_buffer.Slice(_bufferPosition));
+            ByteBuffer schemaBuffer = CreateByteBuffer(_buffer.Slice(_bufferPosition, schemaMessageLength));
             _schema = MessageSerializer.GetSchema(ReadMessage<Flatbuf.Schema>(schemaBuffer), ref _dictionaryMemo, _extensionRegistry);
             _bufferPosition += schemaMessageLength;
         }
