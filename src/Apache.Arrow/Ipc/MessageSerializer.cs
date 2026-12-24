@@ -83,8 +83,9 @@ namespace Apache.Arrow.Ipc
                 fields.Add(FieldFromFlatbuffer(field, ref dictionaryMemo, extensionRegistry, depth: 1, ref remainingTables));
             }
 
-            Dictionary<string, string> metadata = schema.CustomMetadataLength > 0 ? new Dictionary<string, string>() : null;
-            for (int i = 0; i < schema.CustomMetadataLength; i++)
+            int metadataCount = CountTables(schema.CustomMetadataLength, ref remainingTables);
+            Dictionary<string, string> metadata = metadataCount > 0 ? new Dictionary<string, string>() : null;
+            for (int i = 0; i < metadataCount; i++)
             {
                 Flatbuf.KeyValue keyValue = schema.CustomMetadata(i).GetValueOrDefault();
 
@@ -102,7 +103,7 @@ namespace Apache.Arrow.Ipc
         {
             if (count > remainingTables)
             {
-                throw new InvalidDataException("The schema has more fields than fit in its message.");
+                throw new InvalidDataException("The schema has more fields and metadata than fit in its message.");
             }
 
             remainingTables -= Math.Max(count, 0);

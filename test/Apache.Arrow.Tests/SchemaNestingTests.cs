@@ -34,6 +34,8 @@ namespace Apache.Arrow.Tests
         // The innermost field is not a list, so it takes one level.
         private const int MaxLists = MessageSerializer.MaxFieldDepth - 1;
 
+        private const string MoreThanFits = "more fields and metadata than fit in its message";
+
         [Theory]
         [InlineData(1)]
         [InlineData(MaxLists)]
@@ -73,26 +75,15 @@ namespace Apache.Arrow.Tests
             int child = schema.Length - children + sizeof(int);
             BinaryPrimitives.WriteInt32LittleEndian(schema.AsSpan(child), schema.Length - field - child);
 
-            return AssertRejected(schema, "more fields than fit in its message");
+            return AssertRejected(schema, MoreThanFits);
         }
 
         [Fact]
         public Task FieldsThatShareTheirChildren_AreRejected()
         {
-            // Every struct has the struct below it as its child twice, so 100 of them stand for 2^100 fields.
-            byte[] schema = BuildSchema(
-                builder =>
-                {
-                    Offset<Flatbuf.Field> field = Leaf(builder);
-                    for (int i = 0; i < 100; i++)
-                    {
-                        field = Struct(builder, Flatbuf.Field.CreateChildrenVector(builder, new[] { field, field }));
-                    }
-                    return field;
-                },
-                out _);
+            byte[] schema = BuildSchema(builder => SharedStructs(builder, 100), out _);
 
-            return AssertRejected(schema, "more fields than fit in its message");
+            return AssertRejected(schema, MoreThanFits);
         }
 
         [Fact]
@@ -109,7 +100,38 @@ namespace Apache.Arrow.Tests
                 out _);
             BinaryPrimitives.WriteInt32LittleEndian(schema.AsSpan(schema.Length - children), int.MaxValue);
 
-            return AssertRejected(schema, "more fields than fit in its message");
+            return AssertRejected(schema, MoreThanFits);
+        }
+
+        [Fact]
+        public void DataAfterTheSchema_DoesNotRaiseTheLimit()
+        {
+            // 2,047 fields in a message of a few hundred bytes. The megabyte after it would have room for them.
+            byte[] schema = BuildSchema(builder => SharedStructs(builder, 10), out _);
+            byte[] stream = ToStream(schema).Concat(new byte[1 << 20]).ToArray();
+
+            using var reader = new ArrowStreamReader(new ReadOnlyMemory<byte>(stream));
+            Assert.Contains(MoreThanFits, Assert.Throws<InvalidDataException>(() => reader.Schema).Message);
+        }
+
+        [Fact]
+        public async Task SchemaMetadata_IsRead()
+        {
+            byte[] schema = BuildSchemaWithMetadata(
+                builder => Enumerable.Range(0, 1000).Select(i => KeyValue(builder, i.ToString())).ToArray());
+
+            Assert.Equal(1000, ReadStream(schema).Metadata.Count);
+            Assert.Equal(1000, (await ReadStreamAsync(schema)).Metadata.Count);
+            Assert.Equal(1000, ReadMemory(schema).Metadata.Count);
+        }
+
+        [Fact]
+        public Task SchemaMetadataThatSharesAnEntry_IsRejected()
+        {
+            byte[] schema = BuildSchemaWithMetadata(
+                builder => Enumerable.Repeat(KeyValue(builder, "key"), 1000).ToArray());
+
+            return AssertRejected(schema, MoreThanFits);
         }
 
         [Fact]
@@ -176,11 +198,28 @@ namespace Apache.Arrow.Tests
             var builder = new FlatBufferBuilder(256);
             Offset<Flatbuf.Field> root = build(builder);
             field = root.Value;
-            Offset<Flatbuf.Schema> schema = Flatbuf.Schema.CreateSchema(
-                builder, fieldsOffset: Flatbuf.Schema.CreateFieldsVector(builder, new[] { root }));
+            return BuildMessage(builder, Flatbuf.Schema.CreateSchema(
+                builder, fieldsOffset: Flatbuf.Schema.CreateFieldsVector(builder, new[] { root })));
+        }
+
+        // A schema message without fields.
+        private static byte[] BuildSchemaWithMetadata(Func<FlatBufferBuilder, Offset<Flatbuf.KeyValue>[]> build)
+        {
+            var builder = new FlatBufferBuilder(256);
+            return BuildMessage(builder, Flatbuf.Schema.CreateSchema(
+                builder, custom_metadataOffset: Flatbuf.Schema.CreateCustomMetadataVector(builder, build(builder))));
+        }
+
+        private static byte[] BuildMessage(FlatBufferBuilder builder, Offset<Flatbuf.Schema> schema)
+        {
             builder.Finish(Flatbuf.Message.CreateMessage(
                 builder, Flatbuf.MetadataVersion.V5, Flatbuf.MessageHeader.Schema, schema.Value).Value);
             return builder.SizedByteArray();
+        }
+
+        private static Offset<Flatbuf.KeyValue> KeyValue(FlatBufferBuilder builder, string key)
+        {
+            return Flatbuf.KeyValue.CreateKeyValue(builder, builder.CreateString(key), builder.CreateSharedString(""));
         }
 
         private static Offset<Flatbuf.Field> NestedLists(FlatBufferBuilder builder, int lists)
@@ -189,6 +228,17 @@ namespace Apache.Arrow.Tests
             for (int i = 0; i < lists; i++)
             {
                 field = List(builder, Flatbuf.Field.CreateChildrenVector(builder, new[] { field }));
+            }
+            return field;
+        }
+
+        // Every struct has the struct below it as its child twice, so they stand for more than 2^structs fields.
+        private static Offset<Flatbuf.Field> SharedStructs(FlatBufferBuilder builder, int structs)
+        {
+            Offset<Flatbuf.Field> field = Leaf(builder);
+            for (int i = 0; i < structs; i++)
+            {
+                field = Struct(builder, Flatbuf.Field.CreateChildrenVector(builder, new[] { field, field }));
             }
             return field;
         }
