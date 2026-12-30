@@ -44,7 +44,13 @@ namespace Apache.Arrow.Flight
                 bufferPosition += sizeof(int);
             }
 
-            ByteBuffer schemaBuffer = ArrowReaderImplementation.CreateByteBuffer(buffer.Slice(bufferPosition));
+            if (schemaMessageLength <= 0 || schemaMessageLength > buffer.Length - bufferPosition)
+            {
+                throw new InvalidDataException(
+                    $"Cannot read schema. Message length {schemaMessageLength} is out of range, {buffer.Length - bufferPosition} bytes are left");
+            }
+
+            ByteBuffer schemaBuffer = ArrowReaderImplementation.CreateByteBuffer(buffer.Slice(bufferPosition, schemaMessageLength));
             //DictionaryBatch not supported for now
             DictionaryMemo dictionaryMemo = null;
             var schema = MessageSerializer.GetSchema(ArrowReaderImplementation.ReadMessage<Flatbuf.Schema>(schemaBuffer), ref dictionaryMemo);
