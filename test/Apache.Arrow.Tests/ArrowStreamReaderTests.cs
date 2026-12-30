@@ -577,6 +577,23 @@ namespace Apache.Arrow.Tests
         }
 
         [Fact]
+        public void MalformedSchemaLength_OutOfRange()
+        {
+            byte[] buffer = ArrowSerializationHelpers.SerializeSchema(new Schema(
+                [new Field("x", Int32Type.Default, nullable: true)],
+                metadata: []));
+            int bytesLeft = buffer.Length - 2 * sizeof(int); // after the continuation token and the length
+
+            foreach (int length in new[] { int.MinValue, -2, 0, bytesLeft + 1, int.MaxValue })
+            {
+                BinaryPrimitives.WriteInt32LittleEndian(buffer.AsSpan(sizeof(int)), length);
+
+                InvalidDataException ex = Assert.Throws<InvalidDataException>(() => new ArrowStreamReader(buffer).Schema);
+                Assert.Contains($"Message length {length} is out of range, {bytesLeft} bytes are left", ex.Message);
+            }
+        }
+
+        [Fact]
         public void MalformedBodyLength_OverflowsInt32()
         {
             byte[] buffer = BuildSimpleInt32Batch(rowCount: 3);

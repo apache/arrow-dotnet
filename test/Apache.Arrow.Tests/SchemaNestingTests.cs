@@ -34,7 +34,7 @@ namespace Apache.Arrow.Tests
         // The innermost field is not a list, so it takes one level.
         private const int MaxLists = MessageSerializer.MaxFieldDepth - 1;
 
-        private const string MoreThanFits = "more fields and metadata than fit in its message";
+        public const string MoreThanFits = "more fields and metadata than fit in its message";
 
         [Theory]
         [InlineData(1)]
@@ -106,12 +106,17 @@ namespace Apache.Arrow.Tests
         [Fact]
         public void DataAfterTheSchema_DoesNotRaiseTheLimit()
         {
-            // 2,047 fields in a message of a few hundred bytes. The megabyte after it would have room for them.
-            byte[] schema = BuildSchema(builder => SharedStructs(builder, 10), out _);
-            byte[] stream = ToStream(schema).Concat(new byte[1 << 20]).ToArray();
-
-            using var reader = new ArrowStreamReader(new ReadOnlyMemory<byte>(stream));
+            using var reader = new ArrowStreamReader(new ReadOnlyMemory<byte>(SharedStructsWithDataAfterTheSchema()));
             Assert.Contains(MoreThanFits, Assert.Throws<InvalidDataException>(() => reader.Schema).Message);
+        }
+
+        /// <summary>
+        /// A schema of 2,047 fields in a message of a few hundred bytes. The megabyte after it would have room for them.
+        /// </summary>
+        public static byte[] SharedStructsWithDataAfterTheSchema()
+        {
+            byte[] schema = BuildSchema(builder => SharedStructs(builder, 10), out _);
+            return ToStream(schema).Concat(new byte[1 << 20]).ToArray();
         }
 
         [Fact]
