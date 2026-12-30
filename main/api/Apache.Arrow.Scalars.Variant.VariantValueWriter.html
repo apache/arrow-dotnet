@@ -267,7 +267,7 @@ implement encoders from arbitrary input formats (JSON, CBOR, etc.).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_CopyValue_Apache_Arrow_Scalars_Variant_VariantReader_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.CopyValue(Apache.Arrow.Scalars.Variant.VariantReader)">
     <span dir="auto">CopyValue(VariantReader)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L563"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L571"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Copies the variant value pointed to by <code class="paramref">source</code> into this
@@ -435,7 +435,7 @@ frame buffers, and the per-writer array pools) to
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteBinary_System_ReadOnlySpan_System_Byte__" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteBinary(System.ReadOnlySpan{System.Byte})">
     <span dir="auto">WriteBinary(ReadOnlySpan&lt;byte&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L457"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L465"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a binary blob.</p>
@@ -499,7 +499,7 @@ frame buffers, and the per-writer array pools) to
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteDateDays_System_Int32_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteDateDays(System.Int32)">
     <span dir="auto">WriteDateDays(int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L494"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L502"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a date as days since the Unix epoch.</p>
@@ -531,7 +531,7 @@ frame buffers, and the per-writer array pools) to
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteDecimal16_System_Data_SqlTypes_SqlDecimal_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteDecimal16(System.Data.SqlTypes.SqlDecimal)">
     <span dir="auto">WriteDecimal16(SqlDecimal)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L397"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L405"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a Decimal16 (precision ≤ 38) value stored as <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.data.sqltypes.sqldecimal">SqlDecimal</a>.</p>
@@ -563,7 +563,7 @@ frame buffers, and the per-writer array pools) to
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteDecimal4_System_Decimal_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteDecimal4(System.Decimal)">
     <span dir="auto">WriteDecimal4(decimal)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L359"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L362"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a Decimal4 (precision ≤ 9) value.</p>
@@ -588,6 +588,12 @@ frame buffers, and the per-writer array pools) to
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p><code class="paramref">value</code> has more than 9 digits or a scale above 9.</p>
+</dd>
+  </dl>
 
 
 
@@ -595,7 +601,7 @@ frame buffers, and the per-writer array pools) to
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteDecimal8_System_Decimal_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteDecimal8(System.Decimal)">
     <span dir="auto">WriteDecimal8(decimal)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L378"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L385"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a Decimal8 (precision ≤ 18) value.</p>
@@ -620,6 +626,12 @@ frame buffers, and the per-writer array pools) to
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p><code class="paramref">value</code> has more than 18 digits or a scale above 18.</p>
+</dd>
+  </dl>
 
 
 
@@ -913,7 +925,7 @@ Useful for size-minimising encoders such as JSON.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteString_System_String_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteString(System.String)">
     <span dir="auto">WriteString(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L431"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L439"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a string. Uses the short-string encoding when the UTF-8 byte length is ≤ 63.</p>
@@ -945,7 +957,7 @@ Useful for size-minimising encoders such as JSON.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteTimeNtzMicros_System_Int64_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteTimeNtzMicros(System.Int64)">
     <span dir="auto">WriteTimeNtzMicros(long)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L518"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L526"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a time-without-timezone value (microseconds since midnight).</p>
@@ -977,7 +989,7 @@ Useful for size-minimising encoders such as JSON.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteTimestampMicros_System_Int64_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteTimestampMicros(System.Int64)">
     <span dir="auto">WriteTimestampMicros(long)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L502"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L510"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a timestamp (tz-adjusted microseconds since the Unix epoch).</p>
@@ -1009,7 +1021,7 @@ Useful for size-minimising encoders such as JSON.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteTimestampNtzMicros_System_Int64_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteTimestampNtzMicros(System.Int64)">
     <span dir="auto">WriteTimestampNtzMicros(long)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L510"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L518"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a timestamp-without-timezone (microseconds since the Unix epoch).</p>
@@ -1041,7 +1053,7 @@ Useful for size-minimising encoders such as JSON.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteTimestampNtzNanos_System_Int64_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteTimestampNtzNanos(System.Int64)">
     <span dir="auto">WriteTimestampNtzNanos(long)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L534"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L542"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a timestamp without timezone (nanoseconds since the Unix epoch).</p>
@@ -1073,7 +1085,7 @@ Useful for size-minimising encoders such as JSON.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteTimestampTzNanos_System_Int64_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteTimestampTzNanos(System.Int64)">
     <span dir="auto">WriteTimestampTzNanos(long)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L526"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L534"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a timestamp with timezone (nanoseconds since the Unix epoch).</p>
@@ -1105,7 +1117,7 @@ Useful for size-minimising encoders such as JSON.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantValueWriter_WriteUuid_System_Guid_" data-uid="Apache.Arrow.Scalars.Variant.VariantValueWriter.WriteUuid(System.Guid)">
     <span dir="auto">WriteUuid(Guid)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L466"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantValueWriter.cs/#L474"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Writes a UUID.</p>

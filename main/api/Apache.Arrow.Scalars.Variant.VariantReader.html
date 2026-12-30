@@ -551,7 +551,7 @@ and typed accessors for primitives, short strings, objects, and arrays.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetBinary" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetBinary">
     <span dir="auto">GetBinary()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L444"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L452"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the binary value as a byte span.</p>
@@ -615,7 +615,7 @@ and typed accessors for primitives, short strings, objects, and arrays.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetDate" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetDate">
     <span dir="auto">GetDate()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L384"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L392"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the date as a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetime">DateTime</a>.</p>
@@ -647,7 +647,7 @@ and typed accessors for primitives, short strings, objects, and arrays.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetDateDays" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetDateDays">
     <span dir="auto">GetDateDays()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L377"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L385"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the date as days since Unix epoch (1970-01-01).</p>
@@ -679,7 +679,7 @@ and typed accessors for primitives, short strings, objects, and arrays.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetDecimal16" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetDecimal16">
     <span dir="auto">GetDecimal16()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L248"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L256"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Attempts to get a Decimal16 value as a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.decimal">decimal</a>.
@@ -712,7 +712,7 @@ This may throw <a class="xref" href="https://learn.microsoft.com/dotnet/api/syst
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetDecimal16Raw_System_Byte__" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetDecimal16Raw(System.Byte@)">
     <span dir="auto">GetDecimal16Raw(out byte)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L237"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L240"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the raw scale and 16-byte unscaled value for a Decimal16.
@@ -745,6 +745,12 @@ The 16-byte integer may exceed <a class="xref" href="https://learn.microsoft.com
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.io.invaliddataexception">InvalidDataException</a></dt>
+    <dd><p>The scale is above 38.</p>
+</dd>
+  </dl>
 
 
 
@@ -752,7 +758,7 @@ The 16-byte integer may exceed <a class="xref" href="https://learn.microsoft.com
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetDecimal4" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetDecimal4">
     <span dir="auto">GetDecimal4()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L212"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L215"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a Decimal4 value (1-byte scale + 4-byte unscaled integer).</p>
@@ -777,6 +783,12 @@ The 16-byte integer may exceed <a class="xref" href="https://learn.microsoft.com
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.io.invaliddataexception">InvalidDataException</a></dt>
+    <dd><p>The value has more than 9 digits or a scale above 9.</p>
+</dd>
+  </dl>
 
 
 
@@ -784,7 +796,7 @@ The 16-byte integer may exceed <a class="xref" href="https://learn.microsoft.com
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetDecimal8" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetDecimal8">
     <span dir="auto">GetDecimal8()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L223"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L227"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a Decimal8 value (1-byte scale + 8-byte unscaled integer).</p>
@@ -809,6 +821,12 @@ The 16-byte integer may exceed <a class="xref" href="https://learn.microsoft.com
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.io.invaliddataexception">InvalidDataException</a></dt>
+    <dd><p>The value has more than 18 digits or a scale above 18.</p>
+</dd>
+  </dl>
 
 
 
@@ -1008,7 +1026,7 @@ The 16-byte integer may exceed <a class="xref" href="https://learn.microsoft.com
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetSqlDecimal" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetSqlDecimal">
     <span dir="auto">GetSqlDecimal()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L289"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L297"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a decimal value as a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.data.sqltypes.sqldecimal">SqlDecimal</a>.
@@ -1043,7 +1061,7 @@ Unlike <a class="xref" href="Apache.Arrow.Scalars.Variant.VariantReader.html#Apa
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetString" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetString">
     <span dir="auto">GetString()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L481"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L489"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the string value decoded from UTF-8.
@@ -1076,7 +1094,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetStringBytes" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetStringBytes">
     <span dir="auto">GetStringBytes()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L459"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L467"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the raw UTF-8 bytes of the string value.
@@ -1109,7 +1127,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetTimeNtzMicros" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetTimeNtzMicros">
     <span dir="auto">GetTimeNtzMicros()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L419"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L427"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a TimeNTZ value as microseconds since midnight.</p>
@@ -1141,7 +1159,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetTimestamp" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetTimestamp">
     <span dir="auto">GetTimestamp()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L398"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L406"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a Timestamp as a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a> (UTC).</p>
@@ -1173,7 +1191,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetTimestampMicros" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetTimestampMicros">
     <span dir="auto">GetTimestampMicros()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L391"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L399"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a Timestamp value as microseconds since Unix epoch (UTC).</p>
@@ -1205,7 +1223,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetTimestampNtz" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetTimestampNtz">
     <span dir="auto">GetTimestampNtz()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L412"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L420"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a TimestampNTZ as a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetime">DateTime</a> (Unspecified kind).</p>
@@ -1237,7 +1255,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetTimestampNtzMicros" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetTimestampNtzMicros">
     <span dir="auto">GetTimestampNtzMicros()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L405"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L413"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a TimestampNTZ value as microseconds since epoch (no timezone).</p>
@@ -1269,7 +1287,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetTimestampNtzNanos" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetTimestampNtzNanos">
     <span dir="auto">GetTimestampNtzNanos()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L433"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L441"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a TimestampNtzNanos value as nanoseconds since epoch (no timezone).</p>
@@ -1301,7 +1319,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetTimestampTzNanos" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetTimestampTzNanos">
     <span dir="auto">GetTimestampTzNanos()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L426"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L434"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a TimestampTzNanos value as nanoseconds since Unix epoch (UTC).</p>
@@ -1333,7 +1351,7 @@ Works for both short strings and long string primitives (type 16).</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetUuid" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetUuid">
     <span dir="auto">GetUuid()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L499"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L507"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the UUID value. The variant encoding stores UUIDs as 16 bytes
@@ -1366,7 +1384,7 @@ in big-endian (RFC 4122) byte order.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_GetUuidBytes" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.GetUuidBytes">
     <span dir="auto">GetUuidBytes()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L533"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L541"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the raw 16 UUID bytes in big-endian (RFC 4122) order.</p>
@@ -1398,7 +1416,7 @@ in big-endian (RFC 4122) byte order.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_ToVariantValue" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.ToVariantValue">
     <span dir="auto">ToVariantValue()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L585"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L604"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Materializes this variant value into a <a class="xref" href="Apache.Arrow.Scalars.Variant.VariantValue.html">VariantValue</a> object.
@@ -1439,7 +1457,7 @@ given.</p>
 
   <h3 id="Apache_Arrow_Scalars_Variant_VariantReader_TryGetDecimal16_System_Decimal__" data-uid="Apache.Arrow.Scalars.Variant.VariantReader.TryGetDecimal16(System.Decimal@)">
     <span dir="auto">TryGetDecimal16(out decimal)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L309"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/apache/arrow-dotnet/blob/main/src/Apache.Arrow.Scalars/Variant/VariantReader.cs/#L317"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Attempts to get a Decimal16 value as a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.decimal">decimal</a>.
