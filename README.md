@@ -24,6 +24,20 @@ An implementation of Arrow targeting .NET Standard.
 See our current [feature matrix](https://github.com/apache/arrow/blob/main/docs/source/status.rst)
 for currently available features.
 
+# NuGet Packages
+
+Official Apache Arrow .NET packages are published to NuGet under the [`asf`](https://www.nuget.org/profiles/asf) owner.
+
+| Package | NuGet | Description |
+| --- | --- | --- |
+| [`Apache.Arrow`](https://www.nuget.org/packages/Apache.Arrow) | [![NuGet](https://img.shields.io/nuget/v/Apache.Arrow.svg)](https://www.nuget.org/packages/Apache.Arrow) | Core library (arrays, schemas, record batches, and the Arrow IPC stream and file formats). |
+| [`Apache.Arrow.Compression`](https://www.nuget.org/packages/Apache.Arrow.Compression) | [![NuGet](https://img.shields.io/nuget/v/Apache.Arrow.Compression.svg)](https://www.nuget.org/packages/Apache.Arrow.Compression) | LZ4 frame and Zstandard codecs for compressed Arrow IPC data. |
+| [`Apache.Arrow.Flight`](https://www.nuget.org/packages/Apache.Arrow.Flight) | [![NuGet](https://img.shields.io/nuget/v/Apache.Arrow.Flight.svg)](https://www.nuget.org/packages/Apache.Arrow.Flight) | Arrow Flight client and server. |
+| [`Apache.Arrow.Flight.AspNetCore`](https://www.nuget.org/packages/Apache.Arrow.Flight.AspNetCore) | [![NuGet](https://img.shields.io/nuget/v/Apache.Arrow.Flight.AspNetCore.svg)](https://www.nuget.org/packages/Apache.Arrow.Flight.AspNetCore) | ASP.NET Core integration for Arrow Flight servers. |
+| [`Apache.Arrow.Flight.Sql`](https://www.nuget.org/packages/Apache.Arrow.Flight.Sql) | [![NuGet](https://img.shields.io/nuget/v/Apache.Arrow.Flight.Sql.svg)](https://www.nuget.org/packages/Apache.Arrow.Flight.Sql) | Arrow Flight SQL client and server. |
+| [`Apache.Arrow.Operations`](https://www.nuget.org/packages/Apache.Arrow.Operations) | [![NuGet](https://img.shields.io/nuget/v/Apache.Arrow.Operations.svg)](https://www.nuget.org/packages/Apache.Arrow.Operations) | Codecs for the Variant binary format, including a JSON reader and writer. |
+| [`Apache.Arrow.Scalars`](https://www.nuget.org/packages/Apache.Arrow.Scalars) | [![NuGet](https://img.shields.io/nuget/v/Apache.Arrow.Scalars.svg)](https://www.nuget.org/packages/Apache.Arrow.Scalars) | Scalar types, including readers, writers, and an object model for the Parquet Variant binary format. |
+
 # Implementation
 
 - Arrow specification 1.0.0. (Support for reading 0.11+.)
