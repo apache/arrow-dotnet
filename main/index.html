@@ -100,6 +100,46 @@
 <p>An implementation of Arrow targeting .NET.</p>
 <p>See our current <a href="https://github.com/apache/arrow/blob/main/docs/source/status.rst">feature matrix</a>
 for currently available features.</p>
+<h2 id="nuget-packages">NuGet Packages</h2>
+<p>Official Apache Arrow .NET packages are published to NuGet under the <a href="https://www.nuget.org/profiles/asf"><code>asf</code></a> owner.</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.nuget.org/packages/Apache.Arrow"><code>Apache.Arrow</code></a></td>
+<td>Core library (arrays, schemas, record batches, and the Arrow IPC stream and file formats).</td>
+</tr>
+<tr>
+<td><a href="https://www.nuget.org/packages/Apache.Arrow.Compression"><code>Apache.Arrow.Compression</code></a></td>
+<td>LZ4 frame and Zstandard codecs for compressed Arrow IPC data.</td>
+</tr>
+<tr>
+<td><a href="https://www.nuget.org/packages/Apache.Arrow.Flight"><code>Apache.Arrow.Flight</code></a></td>
+<td>Arrow Flight client and server.</td>
+</tr>
+<tr>
+<td><a href="https://www.nuget.org/packages/Apache.Arrow.Flight.AspNetCore"><code>Apache.Arrow.Flight.AspNetCore</code></a></td>
+<td>ASP.NET Core integration for Arrow Flight servers.</td>
+</tr>
+<tr>
+<td><a href="https://www.nuget.org/packages/Apache.Arrow.Flight.Sql"><code>Apache.Arrow.Flight.Sql</code></a></td>
+<td>Arrow Flight SQL client and server.</td>
+</tr>
+<tr>
+<td><a href="https://www.nuget.org/packages/Apache.Arrow.Operations"><code>Apache.Arrow.Operations</code></a></td>
+<td>Codecs for the Variant binary format, including a JSON reader and writer.</td>
+</tr>
+<tr>
+<td><a href="https://www.nuget.org/packages/Apache.Arrow.Scalars"><code>Apache.Arrow.Scalars</code></a></td>
+<td>Scalar types, including readers, writers, and an object model for the Parquet Variant binary format.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="implementation">Implementation</h2>
 <ul>
 <li>Arrow specification 1.0.0. (Support for reading 0.11+.)</li>
