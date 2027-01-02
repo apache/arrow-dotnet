@@ -39,11 +39,11 @@ namespace Apache.Arrow.Tests
         {
             using Int32Array valid = new Int32Array.Builder().Append(1).AppendNull().Append(3).Build();
             ArrayData malformed = MalformedInt32(length: 10);
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
 
             Assert.ThrowsAny<Exception>(() => ArrayDataConcatenator.Concatenate(new[] { valid.Data, malformed }, allocator));
 
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         [Fact]
@@ -54,11 +54,11 @@ namespace Apache.Arrow.Tests
             var offsets = new ArrowBuffer.Builder<int>().AppendRange(new[] { 0, 10, 20, 30 }).Build();
             var malformed = new ArrayData(StringType.Default, 3, 0, 0,
                 new[] { ArrowBuffer.Empty, offsets, new ArrowBuffer(new byte[] { 1, 2, 3 }) });
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
 
             Assert.ThrowsAny<Exception>(() => ArrayDataConcatenator.Concatenate(new[] { valid.Data, malformed }, allocator));
 
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         [Fact]
@@ -74,11 +74,11 @@ namespace Apache.Arrow.Tests
             using Int32Array x2 = new Int32Array.Builder().AppendNull().Append(4).Build();
             var first = new ArrayData(type, 2, 0, 0, new[] { ArrowBuffer.Empty }, new[] { x1.Data, y1.Data });
             var second = new ArrayData(type, 2, 0, 0, new[] { ArrowBuffer.Empty }, new[] { x2.Data, MalformedInt32(length: 2) });
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
 
             Assert.ThrowsAny<Exception>(() => ArrayDataConcatenator.Concatenate(new[] { first, second }, allocator));
 
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
             // The inputs are untouched
             Assert.Equal(new int?[] { 1, null }, x1.ToList(includeNulls: true));
         }
@@ -94,17 +94,17 @@ namespace Apache.Arrow.Tests
             // Its indices buffer is too short for its length, so shifting the indices fails
             var malformed = new ArrayData(type, 3, 0, 0,
                 new[] { ArrowBuffer.Empty, new ArrowBuffer(new byte[4]) }, null, dictionary2.Data);
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
 
             Assert.ThrowsAny<Exception>(() => ArrayDataConcatenator.Concatenate(new[] { valid, malformed }, allocator));
 
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         [Fact]
         public void ConcatenatingASharedDictionaryKeepsItWhenIndicesFail()
         {
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
             var type = new DictionaryType(Int32Type.Default, StringType.Default, false);
             using StringArray dictionary = new StringArray.Builder().Append("a").Append("b").Build(allocator);
             int dictionaryAllocations = allocator.Rented;
@@ -122,7 +122,7 @@ namespace Apache.Arrow.Tests
             Assert.Equal("b", dictionary.GetString(1));
 
             dictionary.Dispose();
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         [Fact]
@@ -130,14 +130,14 @@ namespace Apache.Arrow.Tests
         {
             using Int32Array first = new Int32Array.Builder().Append(1).AppendNull().Build();
             using Int32Array second = new Int32Array.Builder().Append(3).Build();
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
 
             ArrayData result = ArrayDataConcatenator.Concatenate(new[] { first.Data, second.Data }, allocator);
 
             Assert.True(allocator.Rented > 0);
             Assert.Equal(new int?[] { 1, null, 3 }, new Int32Array(result).ToList(includeNulls: true));
             result.Dispose();
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         // Reading
@@ -163,7 +163,7 @@ namespace Apache.Arrow.Tests
         public async Task ReadingReleasesEverythingWhenDecompressionFails(int failOnCall, bool async)
         {
             byte[] stream = WriteBatch(compress: true);
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
             var codecs = new DeflateCodecFactory { FailOnDecompressCall = failOnCall };
 
             using (var reader = new ArrowStreamReader(new MemoryStream(stream), allocator, codecs, leaveOpen: false))
@@ -172,7 +172,7 @@ namespace Apache.Arrow.Tests
             }
 
             Assert.Equal(failOnCall, codecs.DecompressCalls);
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         [Theory]
@@ -192,7 +192,7 @@ namespace Apache.Arrow.Tests
                 failOnCall = counter.DecompressCalls;
             }
 
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
             var codecs = new DeflateCodecFactory { FailOnDecompressCall = failOnCall };
 
             using (var reader = new ArrowStreamReader(new MemoryStream(stream), allocator, codecs, leaveOpen: false))
@@ -211,7 +211,7 @@ namespace Apache.Arrow.Tests
 
             // Everything has been released, including the dictionary, the failed batch's reference
             // to it, and the dictionary message's body.
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         [Theory]
@@ -221,14 +221,14 @@ namespace Apache.Arrow.Tests
         {
             byte[] stream = WriteBatch(compress: false);
             byte[] truncated = stream.Take(stream.Length - 24).ToArray();
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
 
             using (var reader = new ArrowStreamReader(new MemoryStream(truncated), allocator))
             {
                 await Assert.ThrowsAnyAsync<Exception>(() => ReadAsync(reader, async));
             }
 
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         [Theory]
@@ -237,7 +237,7 @@ namespace Apache.Arrow.Tests
         public async Task SuccessfulReadsKeepTheirBuffers(bool async)
         {
             byte[] stream = WriteBatch(compress: true);
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
 
             using (var reader = new ArrowStreamReader(new MemoryStream(stream), allocator, new DeflateCodecFactory(), leaveOpen: false))
             {
@@ -247,7 +247,7 @@ namespace Apache.Arrow.Tests
                 batch.Dispose();
             }
 
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         // Writing
@@ -283,7 +283,7 @@ namespace Apache.Arrow.Tests
         [MemberData(nameof(CompressionFailures))]
         public async Task WritingReleasesTemporaryBuffersWhenCompressionFails(int failOnCall, bool async)
         {
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
             var codecs = new DeflateCodecFactory { FailOnCompressCall = failOnCall };
             var options = new IpcOptions { CompressionCodec = CompressionCodecType.Zstd, CompressionCodecFactory = codecs };
 
@@ -304,7 +304,7 @@ namespace Apache.Arrow.Tests
             }
 
             Assert.Equal(failOnCall, codecs.CompressCalls);
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         [Theory]
@@ -312,7 +312,7 @@ namespace Apache.Arrow.Tests
         public async Task WritingReleasesTemporaryBuffersWhenTheStreamFails(int bytesBeforeEnd, bool async)
         {
             int fullLength = WriteBatch(compress: true).Length;
-            var allocator = new TestMemoryAllocator();
+            var allocator = new TestMemoryAllocator(captureStackTraces: true);
             var stream = new FailingStream(failAtLength: fullLength - bytesBeforeEnd);
 
             using (RecordBatch batch = CreateBatch())
@@ -333,7 +333,7 @@ namespace Apache.Arrow.Tests
                 });
             }
 
-            Assert.Equal(0, allocator.Rented);
+            allocator.AssertNoOutstandingAllocations();
         }
 
         private const int Rows = 1000;
