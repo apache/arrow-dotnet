@@ -171,6 +171,18 @@ namespace Apache.Arrow.Tests
             Assert.All(allocator.Owners, owner => Assert.Equal(expectReleased, owner.IsDisposed));
         }
 
+        [Fact]
+        public void TestMemoryAllocatorStillReportsAbandonedArrayAfterCollection()
+        {
+            var allocator = new TestMemoryAllocator();
+
+            AbandonBuiltArray(allocator);
+            CollectAndFinalize();
+
+            Assert.True(allocator.Rented > 0);
+            Assert.Throws<Xunit.Sdk.FailException>(allocator.AssertNoOutstandingAllocations);
+        }
+
         [Theory]
         [InlineData(AllocationLifetime.CallerOwned, false)]
         [InlineData(AllocationLifetime.Finalized, true)]
